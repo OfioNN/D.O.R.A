@@ -4,6 +4,13 @@
 export const FACE_PRESENT_MS = 1_000
 /** Twarz niewidoczna dłużej niż tyle → użytkownik odszedł (detektor, krok 1.7). */
 export const FACE_LOST_MS = 5_000
+/**
+ * Najmniejsza szerokość ramki twarzy (część szerokości kadru), żeby wykryć użytkownika – kogoś
+ * ok. 0,5–1 m od kamery laptopa, a nie przechodnia w tle. Do kalibracji na prawdziwej kamerze.
+ */
+export const FACE_MIN_WIDTH = 0.09
+/** Co tyle analizowana jest klatka z kamery (~7 klatek/s). */
+export const FACE_FRAME_MS = 150
 /** Brak mowy po powitaniu lub odpowiedzi → pożegnanie (nie jest nieudaną próbą). */
 export const SILENCE_MS = 15_000
 /** Tyle kolejnych nieudanych transkrypcji → pożegnanie. */

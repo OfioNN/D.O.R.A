@@ -1,5 +1,7 @@
 import { useMachine } from '@xstate/react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { createFacePresence } from './camera/facePresence.ts'
+import { BrowserFaceInput, type FaceInput } from './camera/faceInput.ts'
 import { MockAssistantClient } from './assistant/MockAssistantClient.ts'
 import { AvatarStage } from './components/AvatarStage.tsx'
 import { ConversationPanel } from './components/ConversationPanel.tsx'
@@ -29,6 +31,7 @@ const debug =
 const assistant = new MockAssistantClient()
 const browserInput = new BrowserSpeechInput()
 const browserOutput = new BrowserSpeechOutput()
+const browserFace = new BrowserFaceInput()
 const noop = () => {}
 // shortcut: flaga tylko w panelu ?debug, w 1.8 przejdzie do ustawień.
 const STT_KEY = 'dora.browserStt'
@@ -38,16 +41,34 @@ const suggestions = [
   'Pokaż projekty w Pythonie',
 ]
 
-type Props = { speechInput?: SpeechInput; speechOutput?: SpeechOutput }
+type Props = {
+  speechInput?: SpeechInput
+  speechOutput?: SpeechOutput
+  faceInput?: FaceInput
+}
 
 export default function App({
   speechInput = browserInput,
   speechOutput = browserOutput,
+  faceInput = browserFace,
 }: Props) {
   const [snapshot, send] = useMachine(interactionMachine, {
     input: { assistant },
   })
-  const { state, label, tone, pose } = statusOf(snapshot.value)
+  const status = statusOf(snapshot.value)
+  const { state, tone, pose } = status
+  const inConversation = snapshot.matches('conversation')
+  // undefined = kamera się uruchamia
+  const [camera, setCamera] = useState<boolean>()
+  const [facePresent, setFacePresent] = useState(false)
+  const [faceWidth, setFaceWidth] = useState(0) // tylko podgląd w ?debug
+  // Tryb zapasowy: bez kamery rozmowę zaczyna przycisk.
+  const label =
+    camera === false && state === 'idle'
+      ? 'Brak kamery – kliknij „Rozpocznij rozmowę”'
+      : status.label
+  // Ta osoba już rozmawiała – po blokadzie 30 s nie witamy jej ponownie, dopóki nie odejdzie.
+  const greeted = useRef(false)
   const [mouth, setMouth] = useState(0)
   const [level, setLevel] = useState(0)
   // Włączana tylko z przełącznika, który jest widoczny, gdy przeglądarka ma STT.
@@ -79,6 +100,39 @@ export default function App({
   }, [micOn, speechInput, send])
 
   useEffect(() => {
+    let live = true
+    const presence = createFacePresence()
+    faceInput
+      .start((width, time) => {
+        setFacePresent(presence(width, time))
+        if (debug) setFaceWidth(width)
+      })
+      .then(
+        () => live && setCamera(true),
+        (e: unknown) => {
+          console.warn('DORA: brak kamery', e)
+          if (live) setCamera(false)
+        },
+      )
+    return () => {
+      live = false
+      faceInput.stop()
+    }
+  }, [faceInput])
+
+  useEffect(() => {
+    if (inConversation) greeted.current = true
+    else if (state === 'idle' && facePresent && !greeted.current)
+      send({ type: 'FACE_DETECTED' })
+  }, [inConversation, state, facePresent, send])
+
+  useEffect(() => {
+    if (facePresent) return
+    greeted.current = false
+    send({ type: 'FACE_LOST' })
+  }, [facePresent, send])
+
+  useEffect(() => {
     if (say === undefined) return
     speechOutput.speak(say, {
       onLevel: setMouth,
@@ -102,9 +156,9 @@ export default function App({
     <main className="app" data-tone={tone}>
       <StatusBar
         label={label}
-        cameraOn
+        cameraOn={camera === true}
         micOn={micOn}
-        inConversation={snapshot.matches('conversation')}
+        inConversation={inConversation}
         onStart={() => send({ type: 'START' })}
         onEnd={() => send({ type: 'END' })}
         onSettings={noop}
@@ -126,6 +180,7 @@ export default function App({
         <DebugPanel
           state={state}
           failedTranscripts={snapshot.context.failedTranscripts}
+          faceWidth={faceWidth}
           onEvent={send}
           mouth={mouth}
           onMouth={setMouth}

@@ -14,8 +14,23 @@ function fakeOutput() {
   }
 }
 
+// Kamera, której klatki (szerokość twarzy, czas) podaje test.
+function fakeFace() {
+  let onFrame: ((width: number, time: number) => void) | undefined
+  let time = 0
+  return {
+    start: vi.fn(async (f: typeof onFrame) => void (onFrame = f)),
+    stop: vi.fn(),
+    /** Klatki co 100 ms przez `ms`. */
+    see: (width: number, ms: number) =>
+      act(() => {
+        for (const end = time + ms; time < end;) onFrame!(width, (time += 100))
+      }),
+  }
+}
+
 it('składa ekran główny i startuje w bezczynności', () => {
-  render(<App speechOutput={fakeOutput()} />)
+  render(<App speechOutput={fakeOutput()} faceInput={fakeFace()} />)
   expect(screen.getByRole('status')).toHaveTextContent('Czekam na rozmowę')
   expect(
     screen.getByRole('region', { name: 'Awatar DORY' }),
@@ -28,7 +43,7 @@ it('składa ekran główny i startuje w bezczynności', () => {
 })
 
 it('przycisk rozpoczyna rozmowę, pytanie z pola trafia do automatu, Esc kończy', () => {
-  render(<App speechOutput={fakeOutput()} />)
+  render(<App speechOutput={fakeOutput()} faceInput={fakeFace()} />)
   fireEvent.click(screen.getByRole('button', { name: 'Rozpocznij rozmowę' }))
   expect(screen.getByRole('status')).toHaveTextContent('Zapraszam do rozmowy')
 
@@ -43,7 +58,7 @@ it('przycisk rozpoczyna rozmowę, pytanie z pola trafia do automatu, Esc kończy
 
 it('podpowiedź → odpowiedź mocka ze źródłami → historia czyszczona przy pożegnaniu', () => {
   vi.useFakeTimers()
-  render(<App speechOutput={fakeOutput()} />)
+  render(<App speechOutput={fakeOutput()} faceInput={fakeFace()} />)
   fireEvent.click(screen.getByRole('button', { name: 'Rozpocznij rozmowę' }))
   fireEvent.click(
     screen.getByRole('button', { name: 'Gdzie używałem PostgreSQL?' }),
@@ -73,7 +88,9 @@ it('mowa: mikrofon tylko w czasie słuchania, wyciszony gdy DORA mówi; „konie
     stop: vi.fn(),
   }
   const output = fakeOutput()
-  render(<App speechInput={input} speechOutput={output} />)
+  render(
+    <App speechInput={input} speechOutput={output} faceInput={fakeFace()} />,
+  )
   const status = screen.getByRole('status')
 
   fireEvent.click(screen.getByRole('button', { name: 'Rozpocznij rozmowę' }))
@@ -115,4 +132,45 @@ it('mowa: mikrofon tylko w czasie słuchania, wyciszony gdy DORA mówi; „konie
 
   localStorage.clear()
   vi.useRealTimers()
+})
+
+it('kamera: twarz ≥ 1 s wita, odejście kończy; tej samej osoby po blokadzie nie wita ponownie', async () => {
+  vi.useFakeTimers()
+  const face = fakeFace()
+  const output = fakeOutput()
+  render(<App speechOutput={output} faceInput={face} />)
+  await act(async () => {}) // kamera uruchomiona
+  const status = screen.getByRole('status')
+  expect(screen.getByText('Kamera')).toBeInTheDocument()
+
+  face.see(0.2, 1_000) // pierwsza klatka to początek: 0,9 s twarzy
+  expect(status).toHaveTextContent('Czekam na rozmowę')
+  face.see(0.2, 100)
+  expect(status).toHaveTextContent('Zapraszam do rozmowy')
+
+  fireEvent.keyDown(window, { key: 'Escape' })
+  output.finish()
+  act(() => vi.advanceTimersByTime(30_000))
+  face.see(0.2, 1_000)
+  expect(status).toHaveTextContent('Czekam na rozmowę') // wciąż ta sama osoba
+
+  face.see(0, 5_100)
+  face.see(0.2, 1_100)
+  expect(status).toHaveTextContent('Zapraszam do rozmowy') // odeszła i wróciła
+  face.see(0, 5_000)
+  expect(status).toHaveTextContent('Zapraszam do rozmowy')
+  face.see(0, 100)
+  expect(status).toHaveTextContent('Rozmowa zakończona')
+  vi.useRealTimers()
+})
+
+it('brak kamery → tryb zapasowy z przyciskiem', async () => {
+  const face = { start: () => Promise.reject(new Error('brak')), stop() {} }
+  vi.spyOn(console, 'warn').mockImplementation(() => {})
+  render(<App speechOutput={fakeOutput()} faceInput={face} />)
+  expect(await screen.findByRole('status')).toHaveTextContent(
+    'Brak kamery – kliknij „Rozpocznij rozmowę”',
+  )
+  expect(screen.getByText('Kamera wyłączona')).toBeInTheDocument()
+  vi.restoreAllMocks()
 })

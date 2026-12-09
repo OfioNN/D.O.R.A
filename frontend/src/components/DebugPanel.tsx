@@ -32,6 +32,7 @@ const EVENTS: [string, InteractionEvent][] = [
 type Props = {
   state: string
   failedTranscripts: number
+  faceWidth: number // do kalibracji FACE_MIN_WIDTH
   onEvent: (event: InteractionEvent) => void
   mouth: number
   onMouth: (mouth: number) => void
@@ -43,6 +44,7 @@ type Props = {
 export function DebugPanel({
   state,
   failedTranscripts,
+  faceWidth,
   onEvent,
   mouth,
   onMouth,
@@ -53,7 +55,8 @@ export function DebugPanel({
   return (
     <aside className="debug-panel" aria-label="Panel deweloperski">
       <p>
-        stan: <code>{state}</code> · nieudane próby: {failedTranscripts}
+        stan: <code>{state}</code> · nieudane próby: {failedTranscripts} ·
+        twarz: {faceWidth.toFixed(2)}
       </p>
       {EVENTS.map(([label, event]) => (
         <button key={label} type="button" onClick={() => onEvent(event)}>
