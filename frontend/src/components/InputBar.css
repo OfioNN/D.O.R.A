@@ -17,12 +17,16 @@
   cursor: pointer;
   transition:
     background-color var(--duration-base),
-    color var(--duration-base);
+    color var(--duration-base),
+    box-shadow 80ms linear;
 }
 
 .input-bar__mic[aria-pressed='true'] {
   color: var(--color-surface);
   background: var(--color-listening);
+  /* Wskaźnik poziomu głosu: pierścień rośnie z głośnością. */
+  box-shadow: 0 0 0 calc(var(--level, 0) * 1.25rem)
+    color-mix(in srgb, var(--color-listening) 30%, transparent);
 }
 
 .input-bar__mic svg {

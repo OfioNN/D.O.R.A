@@ -85,7 +85,9 @@ describe('SuggestionChips', () => {
 describe('InputBar', () => {
   it('Enter wysyła przycięty tekst i czyści pole, pusty tekst pomija', () => {
     const onSubmit = vi.fn()
-    render(<InputBar micActive onMic={() => {}} onSubmit={onSubmit} />)
+    render(
+      <InputBar micActive level={0} onMic={() => {}} onSubmit={onSubmit} />,
+    )
     const field = screen.getByRole('textbox', { name: 'Pytanie' })
 
     fireEvent.change(field, { target: { value: '   ' } })

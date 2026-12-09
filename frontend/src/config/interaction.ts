@@ -16,3 +16,17 @@ export const ANSWER_TIMEOUT_MS = 30_000
 export const MIN_TRANSCRIPT_CONFIDENCE = 0.5
 /** Wypowiedzi kończące rozmowę (cała wypowiedź, bez interpunkcji i wielkości liter). */
 export const END_PHRASES = ['koniec', 'dziękuję to wszystko']
+
+// VAD (krok 1.6): próg energii nad szumem tła. Do kalibracji na prawdziwym mikrofonie.
+/** Co tyle mierzony jest poziom głosu. */
+export const VAD_FRAME_MS = 50
+/** Wzmocnienie RMS próbek → poziom 0–1 (wskaźnik i VAD). */
+export const LEVEL_GAIN = 10
+/** Poziom, poniżej którego nigdy nie ma mowy. */
+export const VAD_MIN_LEVEL = 0.15
+/** Mowa = poziom tyle razy wyższy od szumu tła. */
+export const VAD_NOISE_RATIO = 3
+/** Głośno przez tyle → początek wypowiedzi (krótkie stuknięcia się nie liczą). */
+export const VAD_START_MS = 150
+/** Cicho przez tyle → koniec wypowiedzi. */
+export const VAD_END_MS = 800

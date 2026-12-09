@@ -1,13 +1,14 @@
-import type { FormEvent } from 'react'
+import type { CSSProperties, FormEvent } from 'react'
 import './InputBar.css'
 
 type Props = {
   micActive: boolean
+  level: number // 0–1, poziom głosu z mikrofonu
   onMic: () => void
   onSubmit: (text: string) => void
 }
 
-export function InputBar({ micActive, onMic, onSubmit }: Props) {
+export function InputBar({ micActive, level, onMic, onSubmit }: Props) {
   function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const input = e.currentTarget.elements.namedItem(
@@ -26,6 +27,7 @@ export function InputBar({ micActive, onMic, onSubmit }: Props) {
         className="input-bar__mic"
         aria-label="Mikrofon"
         aria-pressed={micActive}
+        style={{ '--level': level } as CSSProperties}
         onClick={onMic}
       >
         <svg viewBox="0 0 24 24" aria-hidden="true">

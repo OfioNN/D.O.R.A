@@ -36,6 +36,8 @@ type Props = {
   mouth: number
   onMouth: (mouth: number) => void
   onAssistantMode: (mode: MockMode) => void
+  browserStt?: boolean // undefined = przeglądarka bez rozpoznawania mowy
+  onBrowserStt: (on: boolean) => void
 }
 
 export function DebugPanel({
@@ -45,6 +47,8 @@ export function DebugPanel({
   mouth,
   onMouth,
   onAssistantMode,
+  browserStt,
+  onBrowserStt,
 }: Props) {
   return (
     <aside className="debug-panel" aria-label="Panel deweloperski">
@@ -78,6 +82,16 @@ export function DebugPanel({
           <option value="timeout">brak odpowiedzi (30 s)</option>
         </select>
       </label>
+      {browserStt !== undefined && (
+        <label>
+          <input
+            type="checkbox"
+            checked={browserStt}
+            onChange={(e) => onBrowserStt(e.target.checked)}
+          />
+          mowa przez przeglądarkę (wysyła dźwięk do Google)
+        </label>
+      )}
     </aside>
   )
 }

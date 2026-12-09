@@ -49,6 +49,11 @@ npm run dev
 
 Aplikacja działa pod adresem http://localhost:5173. Szczegóły i lista skryptów: [frontend/README.md](frontend/README.md).
 
+> **Uwaga – tymczasowe rozpoznawanie mowy.** Do Etapu 5 rozmowa głosowa korzysta z rozpoznawania mowy wbudowanego
+> w Chrome/Edge (Web Speech API), które **wysyła nagranie na serwery Google**. Jest domyślnie wyłączone; włącza się je
+> przełącznikiem „mowa przez przeglądarkę” w panelu `?debug` (od kroku 1.8 w ustawieniach). Bez niego pytania wpisuje
+> się w pole tekstowe. Odpowiedzi czyta lokalny głos systemu (`speechSynthesis`, np. Microsoft Paulina).
+
 ## Dokumentacja
 
 - [Założenia projektu](docs/zalozenia-projektu.md) – cele, zachowanie awatara, architektura, plan etapów

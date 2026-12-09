@@ -310,3 +310,12 @@ export function statusOf(value: StateValue) {
   const state = leafState(value)
   return { state, ...STATUS[state] }
 }
+
+// Co DORA mówi w danym stanie (opis-interakcji.md); w „answering” mówi treść odpowiedzi.
+export const SAY: Partial<Record<LeafState, string>> = {
+  greeting:
+    'Cześć, jestem DORA. Zapytaj mnie o swoje projekty albo wybierz jedno z pytań obok.',
+  reprompt: 'Nie zrozumiałam – powtórz lub wpisz pytanie.',
+  apology: 'Przepraszam, mam problem techniczny. Spróbuj ponownie.',
+  farewell: 'Dzięki, do zobaczenia!',
+}
