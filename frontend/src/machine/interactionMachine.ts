@@ -1,4 +1,10 @@
-import { and, assign, setup, type StateValue } from 'xstate'
+import { and, assign, fromCallback, setup, type StateValue } from 'xstate'
+import type {
+  AssistantClient,
+  AssistantEvent,
+  Source,
+  Stage,
+} from '../assistant/AssistantClient.ts'
 import {
   ANSWER_TIMEOUT_MS,
   END_PHRASES,
@@ -18,8 +24,9 @@ export type InteractionEvent =
   | { type: 'SPEECH_END' } // VAD: koniec wypowiedzi
   | { type: 'TRANSCRIPT'; text: string; confidence: number }
   | { type: 'QUESTION'; text: string } // pole tekstowe lub podpowiedź – pomija STT
-  | { type: 'STATUS'; stage: 'recognizing' | 'searching' | 'generating' }
-  | { type: 'ANSWER_DONE' }
+  | { type: 'STATUS'; stage: Stage }
+  | { type: 'ANSWER_DELTA'; text: string }
+  | { type: 'ANSWER_DONE'; text: string; sources: Source[] }
   | { type: 'ERROR' } // błąd asystenta w trakcie odpowiedzi
   | { type: 'SPEAKING_DONE' } // DORA skończyła mówić
   | { type: 'SERVICE_DOWN' } // backend niedostępny po ponownych próbach
@@ -34,14 +41,55 @@ export function isEndPhrase(text: string) {
   return END_PHRASES.includes(normalized)
 }
 
+export type Turn = { question: string; answer: string; sources: Source[] }
+
+const toMachineEvent = (e: AssistantEvent): InteractionEvent => {
+  switch (e.type) {
+    case 'status':
+      return { type: 'STATUS', stage: e.stage }
+    case 'transcript':
+      return { type: 'TRANSCRIPT', text: e.text, confidence: e.confidence }
+    case 'answer_delta':
+      return { type: 'ANSWER_DELTA', text: e.text }
+    case 'answer_done':
+      return { type: 'ANSWER_DONE', text: e.text, sources: e.sources }
+    case 'error':
+      return { type: 'ERROR' }
+  }
+}
+
+// Zapytanie żyje tyle, co stan: wyjście (limit 30 s, „Zakończ”, odejście) anuluje odpowiedź.
+const assistantActor = fromCallback<
+  InteractionEvent,
+  { client: AssistantClient; question: string }
+>(({ input, sendBack }) => {
+  let finished = false
+  input.client.ask(input.question, (e) => {
+    finished = e.type === 'answer_done' || e.type === 'error'
+    sendBack(toMachineEvent(e))
+  })
+  return () => {
+    if (!finished) input.client.cancel()
+  }
+})
+
+const updateLast = (turns: Turn[], patch: (t: Turn) => Partial<Turn>) =>
+  turns.map((t, i) => (i === turns.length - 1 ? { ...t, ...patch(t) } : t))
+
 const failedTranscript = (text: string, confidence: number) =>
   !text.trim() || confidence < MIN_TRANSCRIPT_CONFIDENCE
 
 export const interactionMachine = setup({
   types: {
-    context: {} as { failedTranscripts: number },
+    context: {} as {
+      failedTranscripts: number
+      turns: Turn[]
+      assistant: AssistantClient
+    },
     events: {} as InteractionEvent,
+    input: {} as { assistant: AssistantClient },
   },
+  actors: { assistant: assistantActor },
   delays: {
     SILENCE: SILENCE_MS,
     ANSWER_TIMEOUT: ANSWER_TIMEOUT_MS,
@@ -63,6 +111,34 @@ export const interactionMachine = setup({
     countFailure: assign({
       failedTranscripts: ({ context }) => context.failedTranscripts + 1,
     }),
+    addQuestion: assign({
+      turns: ({ context, event }) => [
+        ...context.turns,
+        {
+          question: 'text' in event ? event.text : '',
+          answer: '',
+          sources: [],
+        },
+      ],
+    }),
+    appendAnswer: assign({
+      turns: ({ context, event }) =>
+        event.type === 'ANSWER_DELTA'
+          ? updateLast(context.turns, (t) => ({
+              answer: t.answer + event.text,
+            }))
+          : context.turns,
+    }),
+    finishAnswer: assign({
+      turns: ({ context, event }) =>
+        event.type === 'ANSWER_DONE'
+          ? updateLast(context.turns, () => ({
+              answer: event.text,
+              sources: event.sources,
+            }))
+          : context.turns,
+    }),
+    clearHistory: assign({ turns: [] }),
     logTimeout: () =>
       console.warn(
         'DORA: brak odpowiedzi w limicie czasu, zapytanie anulowane',
@@ -70,7 +146,11 @@ export const interactionMachine = setup({
   },
 }).createMachine({
   id: 'interaction',
-  context: { failedTranscripts: 0 },
+  context: ({ input }) => ({
+    failedTranscripts: 0,
+    turns: [],
+    assistant: input.assistant,
+  }),
   initial: 'idle',
   on: { SERVICE_DOWN: '.unavailable' },
   states: {
@@ -79,6 +159,7 @@ export const interactionMachine = setup({
     },
     conversation: {
       entry: 'resetFailures',
+      exit: 'clearHistory', // historia rozmowy nie przechodzi na kolejną osobę
       initial: 'greeting',
       on: { END: 'farewell', FACE_LOST: 'ended' },
       states: {
@@ -86,8 +167,8 @@ export const interactionMachine = setup({
           on: {
             SPEAKING_DONE: 'listening',
             QUESTION: {
-              target: 'processing.searching',
-              actions: 'resetFailures',
+              target: 'processing.asking',
+              actions: ['resetFailures', 'addQuestion'],
             },
           },
         },
@@ -95,8 +176,8 @@ export const interactionMachine = setup({
           initial: 'waiting',
           on: {
             QUESTION: {
-              target: 'processing.searching',
-              actions: 'resetFailures',
+              target: 'processing.asking',
+              actions: ['resetFailures', 'addQuestion'],
             },
           },
           states: {
@@ -115,7 +196,10 @@ export const interactionMachine = setup({
           after: {
             ANSWER_TIMEOUT: { target: 'apology', actions: 'logTimeout' },
           },
-          on: { ANSWER_DONE: 'answering', ERROR: 'apology' },
+          on: {
+            ANSWER_DONE: { target: 'answering', actions: 'finishAnswer' },
+            ERROR: 'apology',
+          },
           states: {
             recognizing: {
               on: {
@@ -130,14 +214,32 @@ export const interactionMachine = setup({
                     actions: 'countFailure',
                   },
                   { guard: 'endPhrase', target: '#interaction.farewell' },
-                  { target: 'searching', actions: 'resetFailures' },
+                  {
+                    target: 'asking',
+                    actions: ['resetFailures', 'addQuestion'],
+                  },
                 ],
               },
             },
-            searching: {
-              on: { STATUS: { guard: 'generating', target: 'generating' } },
+            asking: {
+              invoke: {
+                src: 'assistant',
+                input: ({ context }) => ({
+                  client: context.assistant,
+                  question: context.turns.at(-1)!.question,
+                }),
+              },
+              on: { ANSWER_DELTA: { actions: 'appendAnswer' } },
+              initial: 'searching',
+              states: {
+                searching: {
+                  on: {
+                    STATUS: { guard: 'generating', target: 'generating' },
+                  },
+                },
+                generating: {},
+              },
             },
-            generating: {},
           },
         },
         answering: { on: { SPEAKING_DONE: 'listening' } },

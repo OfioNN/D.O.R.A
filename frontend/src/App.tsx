@@ -1,5 +1,6 @@
 import { useMachine } from '@xstate/react'
 import { useEffect, useState } from 'react'
+import { MockAssistantClient } from './assistant/MockAssistantClient.ts'
 import { AvatarStage } from './components/AvatarStage.tsx'
 import { ConversationPanel } from './components/ConversationPanel.tsx'
 import { DebugPanel } from './components/DebugPanel.tsx'
@@ -11,7 +12,8 @@ import { interactionMachine, statusOf } from './machine/interactionMachine.ts'
 const debug =
   import.meta.env.DEV && new URLSearchParams(location.search).has('debug')
 
-// Przykładowe dane do czasu podstawionego asystenta (1.5).
+// shortcut: zawsze mock, w 2.3 wybór mock/WebSocket przez VITE_ASSISTANT.
+const assistant = new MockAssistantClient()
 const noop = () => {}
 const suggestions = [
   'Z czego zbudowana jest DORA?',
@@ -20,7 +22,9 @@ const suggestions = [
 ]
 
 export default function App() {
-  const [snapshot, send] = useMachine(interactionMachine)
+  const [snapshot, send] = useMachine(interactionMachine, {
+    input: { assistant },
+  })
   const { state, label, tone, pose } = statusOf(snapshot.value)
   // Do 1.6 usta ustawia tylko suwak w panelu ?debug.
   const [mouth, setMouth] = useState(0)
@@ -47,14 +51,7 @@ export default function App() {
       />
       <AvatarStage pose={pose} mouth={mouth} />
       <section className="talk" aria-label="Rozmowa">
-        <ConversationPanel
-          question="W którym projekcie używałem WebSocketów?"
-          answer="WebSocketów użyto w dwóch projektach. W kino-rezerwacje serwer na żywo odświeża zajęte miejsca na sali, a w smart-garden moduł ESP32 wysyła odczyty czujników do panelu."
-          sources={[
-            { project: 'kino-rezerwacje', file: 'server/src/realtime.ts' },
-            { project: 'smart-garden', file: 'firmware/src/ws_client.cpp' },
-          ]}
-        />
+        <ConversationPanel turns={snapshot.context.turns} />
         <div className="talk-controls">
           <SuggestionChips suggestions={suggestions} onPick={ask} />
           <InputBar micActive={false} onMic={noop} onSubmit={ask} />
@@ -67,6 +64,7 @@ export default function App() {
           onEvent={send}
           mouth={mouth}
           onMouth={setMouth}
+          onAssistantMode={(mode) => (assistant.mode = mode)}
         />
       )}
     </main>

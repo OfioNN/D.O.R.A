@@ -107,7 +107,7 @@ Ekran poziomy, podzielony na dwie części:
 
 ### Wstępny kontrakt frontend ↔ backend
 
-Doprecyzowany w Etapie 1. Podstawiony asystent (mock) w Etapie 1 i prawdziwy serwer w Etapie 2 spełniają ten sam kontrakt.
+Doprecyzowany w Etapie 1. Podstawiony asystent (mock) w Etapie 1 i prawdziwy serwer w Etapie 2 spełniają ten sam kontrakt (typy: `frontend/src/assistant/AssistantClient.ts`).
 
 | Kierunek | Komunikat | Treść |
 |---|---|---|

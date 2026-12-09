@@ -23,6 +23,14 @@ const OK = {
   confidence: 0.9,
 } as const
 const NOISE = { type: 'TRANSCRIPT', text: '', confidence: 0 } as const
+const DONE = {
+  type: 'ANSWER_DONE',
+  text: 'W projekcie sklep.',
+  sources: [{ project: 'sklep', file: 'docker-compose.yml' }],
+} as const satisfies InteractionEvent
+
+// Klient asystenta, który nic nie wysyła sam – zdarzenia podajemy w testach.
+const assistant = { ask: vi.fn(), cancel: vi.fn() }
 
 /** Od bezczynności do słuchania: twarz → powitanie → koniec mowy powitania. */
 const startListening = () =>
@@ -33,7 +41,8 @@ const say = (transcript: InteractionEvent) =>
 
 beforeEach(() => {
   vi.useFakeTimers()
-  actor = createActor(interactionMachine).start()
+  vi.clearAllMocks()
+  actor = createActor(interactionMachine, { input: { assistant } }).start()
 })
 afterEach(() => {
   actor.stop()
@@ -55,7 +64,7 @@ describe('wariant 1 – przebieg prawidłowy', () => {
     expect(state()).toBe('searching')
     send({ type: 'STATUS', stage: 'generating' })
     expect(state()).toBe('generating')
-    send({ type: 'ANSWER_DONE' })
+    send(DONE)
     expect(state()).toBe('answering')
     send({ type: 'SPEAKING_DONE' })
     expect(state()).toBe('waiting')
@@ -104,7 +113,7 @@ describe('wariant 2 – przerwanie świadome', () => {
   it('przycisk / Esc w trakcie odpowiedzi → pożegnanie', () => {
     startListening()
     say(OK)
-    send({ type: 'ANSWER_DONE' }, { type: 'END' })
+    send(DONE, { type: 'END' })
     expect(state()).toBe('farewell')
   })
 
@@ -144,7 +153,7 @@ describe('wariant 3 – błędne dane', () => {
   it('cisza liczy się też po odpowiedzi', () => {
     startListening()
     say(OK)
-    send({ type: 'ANSWER_DONE' }, { type: 'SPEAKING_DONE' })
+    send(DONE, { type: 'SPEAKING_DONE' })
     vi.advanceTimersByTime(SILENCE_MS)
     expect(state()).toBe('farewell')
   })
@@ -166,7 +175,7 @@ describe('wariant 3 – błędne dane', () => {
     say(NOISE)
     send({ type: 'SPEAKING_DONE' })
     say(OK)
-    send({ type: 'ANSWER_DONE' }, { type: 'SPEAKING_DONE' })
+    send(DONE, { type: 'SPEAKING_DONE' })
     say(NOISE)
     send({ type: 'SPEAKING_DONE' })
     say(NOISE)
@@ -205,7 +214,7 @@ describe('wariant 4 – błąd systemu', () => {
     startListening()
     say(OK)
     vi.advanceTimersByTime(ANSWER_TIMEOUT_MS - 1)
-    send({ type: 'ANSWER_DONE' })
+    send(DONE)
     vi.advanceTimersByTime(ANSWER_TIMEOUT_MS)
     expect(state()).toBe('answering')
   })
@@ -230,6 +239,50 @@ describe('wariant 4 – błąd systemu', () => {
   })
 })
 
+describe('asystent i historia rozmowy', () => {
+  const turns = () => actor.getSnapshot().context.turns
+
+  it('pytanie trafia do asystenta, zdarzenia budują odpowiedź ze źródłami', () => {
+    startListening()
+    say(OK)
+    expect(assistant.ask).toHaveBeenCalledWith(OK.text, expect.any(Function))
+    const onEvent = assistant.ask.mock.calls[0]![1]
+    onEvent({ type: 'status', stage: 'generating' })
+    expect(state()).toBe('generating')
+    onEvent({ type: 'answer_delta', text: 'W projekcie' })
+    onEvent({ type: 'answer_delta', text: ' sklep' })
+    expect(turns()).toEqual([
+      { question: OK.text, answer: 'W projekcie sklep', sources: [] },
+    ])
+    onEvent({ type: 'answer_done', text: DONE.text, sources: DONE.sources })
+    expect(state()).toBe('answering')
+    expect(turns()[0]).toMatchObject({
+      answer: DONE.text,
+      sources: DONE.sources,
+    })
+    expect(assistant.cancel).not.toHaveBeenCalled()
+  })
+
+  it('limit 30 s anuluje zapytanie u asystenta', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    startListening()
+    send({ type: 'QUESTION', text: 'Co to DORA?' })
+    vi.advanceTimersByTime(ANSWER_TIMEOUT_MS)
+    expect(assistant.cancel).toHaveBeenCalledOnce()
+  })
+
+  it('historia rośnie w rozmowie i znika przy pożegnaniu', () => {
+    startListening()
+    send({ type: 'QUESTION', text: 'A?' }, DONE, { type: 'SPEAKING_DONE' })
+    send({ type: 'QUESTION', text: 'B?' })
+    expect(turns().map((t) => t.question)).toEqual(['A?', 'B?'])
+    assistant.cancel.mockClear()
+    send({ type: 'END' })
+    expect(assistant.cancel).toHaveBeenCalledOnce()
+    expect(turns()).toEqual([])
+  })
+})
+
 describe('poza awatara', () => {
   it('podąża za stanami rozmowy (pkt 4 założeń)', () => {
     const pose = () => statusOf(actor.getSnapshot().value).pose
@@ -240,7 +293,7 @@ describe('poza awatara', () => {
     expect(pose()).toBe('listening')
     say(OK)
     expect(pose()).toBe('thinking')
-    send({ type: 'ANSWER_DONE' })
+    send(DONE)
     expect(pose()).toBe('speaking')
     send({ type: 'SERVICE_DOWN' })
     expect(pose()).toBe('worried')

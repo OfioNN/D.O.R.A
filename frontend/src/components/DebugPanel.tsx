@@ -1,3 +1,4 @@
+import type { MockMode } from '../assistant/MockAssistantClient.ts'
 import type { InteractionEvent } from '../machine/interactionMachine.ts'
 import './DebugPanel.css'
 
@@ -23,9 +24,6 @@ const EVENTS: [string, InteractionEvent][] = [
     'Powiedziano „koniec”',
     { type: 'TRANSCRIPT', text: 'Koniec', confidence: 0.9 },
   ],
-  ['Asystent: generuje', { type: 'STATUS', stage: 'generating' }],
-  ['Asystent: odpowiedź gotowa', { type: 'ANSWER_DONE' }],
-  ['Asystent: błąd', { type: 'ERROR' }],
   ['DORA skończyła mówić', { type: 'SPEAKING_DONE' }],
   ['Backend niedostępny', { type: 'SERVICE_DOWN' }],
   ['Backend wrócił', { type: 'SERVICE_UP' }],
@@ -37,6 +35,7 @@ type Props = {
   onEvent: (event: InteractionEvent) => void
   mouth: number
   onMouth: (mouth: number) => void
+  onAssistantMode: (mode: MockMode) => void
 }
 
 export function DebugPanel({
@@ -45,6 +44,7 @@ export function DebugPanel({
   onEvent,
   mouth,
   onMouth,
+  onAssistantMode,
 }: Props) {
   return (
     <aside className="debug-panel" aria-label="Panel deweloperski">
@@ -66,6 +66,17 @@ export function DebugPanel({
           value={mouth}
           onChange={(e) => onMouth(e.target.valueAsNumber)}
         />
+      </label>
+      <label>
+        asystent
+        <select
+          defaultValue="normal"
+          onChange={(e) => onAssistantMode(e.target.value as MockMode)}
+        >
+          <option value="normal">odpowiada</option>
+          <option value="error">błąd</option>
+          <option value="timeout">brak odpowiedzi (30 s)</option>
+        </select>
       </label>
     </aside>
   )

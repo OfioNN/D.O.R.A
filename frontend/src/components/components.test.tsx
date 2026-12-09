@@ -47,18 +47,24 @@ describe('StatusBar', () => {
 
 describe('ConversationPanel', () => {
   it('bez pytania pokazuje podpowiedź', () => {
-    render(<ConversationPanel />)
+    render(<ConversationPanel turns={[]} />)
     expect(screen.getByText(/Zapytaj o dowolny projekt/)).toBeInTheDocument()
   })
 
-  it('pokazuje pytanie, odpowiedź i źródła', () => {
+  it('pokazuje historię pytań, odpowiedź i źródła', () => {
     render(
       <ConversationPanel
-        question="Gdzie jest Docker?"
-        answer="W projekcie sklep."
-        sources={[{ project: 'sklep', file: 'docker-compose.yml' }]}
+        turns={[
+          { question: 'Co to DORA?', answer: 'Asystent.', sources: [] },
+          {
+            question: 'Gdzie jest Docker?',
+            answer: 'W projekcie sklep.',
+            sources: [{ project: 'sklep', file: 'docker-compose.yml' }],
+          },
+        ]}
       />,
     )
+    expect(screen.getByText('Co to DORA?')).toBeInTheDocument()
     expect(screen.getByText('Gdzie jest Docker?')).toBeInTheDocument()
     expect(screen.getByText('W projekcie sklep.')).toBeInTheDocument()
     const sources = screen.getByRole('list', { name: 'Źródła' })
