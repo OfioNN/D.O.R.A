@@ -15,6 +15,8 @@
     "check": "tsc -b && oxlint && prettier --check . && vitest run"
   },
   "dependencies": {
+    "@fontsource-variable/jetbrains-mono": "^5.3.1",
+    "@fontsource-variable/lexend": "^5.3.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

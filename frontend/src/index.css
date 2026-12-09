@@ -1,8 +1,78 @@
-/* Minimalny reset. Kolory, typografia i układ ekranu powstaną w Etapie 1, krok 2. */
+@import '@fontsource-variable/lexend';
+@import '@fontsource-variable/jetbrains-mono';
+
+/* Tokeny wyglądu – wariant „Pracownia dzienna” (Etap 1, krok 2). */
+:root {
+  --color-bg: #e8eeec;
+  --color-stage: #dbe5e2;
+  --color-surface: #ffffff;
+  --color-line: #c5d2ce;
+  --color-text: #1b2a28;
+  --color-muted: #53625f;
+  --color-focus: #2856c8;
+
+  /* Kolor każdego stanu rozmowy (pkt 4 założeń) */
+  --color-idle: #667572;
+  --color-listening: #0b7a75;
+  --color-thinking: #6a4fc0;
+  --color-speaking: #2856c8;
+  --color-error: #c0362c;
+  --color-state: var(--color-idle);
+
+  --font-sans: 'Lexend Variable', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+  --text-sm: 1.125rem;
+  --text-md: 1.25rem;
+  --text-lg: 1.5rem;
+  --text-xl: 2.25rem;
+  --text-brand: 1.75rem;
+
+  --space-1: 0.5rem;
+  --space-2: 0.75rem;
+  --space-3: 1rem;
+  --space-4: 1.5rem;
+  --space-5: 2.5rem;
+  --space-6: 3.5rem;
+
+  --radius-sm: 0.75rem;
+  --radius-lg: 1.75rem;
+  --radius-pill: 999px;
+
+  --duration-fast: 150ms;
+  --duration-base: 300ms;
+  --duration-slow: 600ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-fast: 0ms;
+    --duration-base: 0ms;
+    --duration-slow: 0ms;
+  }
+}
+
+[data-tone='listening'] {
+  --color-state: var(--color-listening);
+}
+[data-tone='thinking'] {
+  --color-state: var(--color-thinking);
+}
+[data-tone='speaking'] {
+  --color-state: var(--color-speaking);
+}
+[data-tone='error'] {
+  --color-state: var(--color-error);
+}
+
 *,
 *::before,
 *::after {
   box-sizing: border-box;
+}
+
+/* Projekt pod 1920×1080 (1rem = 16px); w mniejszym oknie cały ekran skaluje się proporcjonalnie. */
+html {
+  font-size: min(100vw / 120, 100vh / 67.5);
 }
 
 html,
@@ -13,12 +83,43 @@ body,
 }
 
 body {
-  font-family: system-ui, 'Segoe UI', sans-serif;
+  font-family: var(--font-sans);
+  color: var(--color-text);
+  background: var(--color-bg);
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 3px;
 }
 
 .app {
   display: grid;
-  place-content: center;
+  grid-template: auto 1fr / 45% 1fr;
   height: 100%;
-  text-align: center;
+  overflow: hidden;
+}
+
+.app > :first-child {
+  grid-column: 1 / -1;
+}
+
+.talk {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: var(--space-5);
+  min-height: 0;
+  padding: 3rem 4rem var(--space-5) var(--space-6);
+}
+
+.talk-controls {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
 }

@@ -1,0 +1,64 @@
+.conversation {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  max-width: 52rem;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/* Rozmowa „przyklejona” do dołu, ale z możliwością przewinięcia w górę. */
+.conversation > :first-child {
+  margin-top: auto;
+}
+
+.conversation p {
+  margin: 0;
+}
+
+.conversation__question,
+.conversation__hint {
+  font-size: var(--text-lg);
+  line-height: 1.4;
+  color: var(--color-muted);
+}
+
+.conversation__question span {
+  display: block;
+  margin-bottom: 0.375rem;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.conversation__answer {
+  padding: 2rem 2.25rem;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  font-size: var(--text-xl);
+  line-height: 1.38;
+  font-weight: 450;
+}
+
+.conversation__sources {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--space-1) 2.5rem;
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+  line-height: 1.4;
+}
+
+.conversation__sources li {
+  display: contents;
+}
+
+.conversation__sources strong {
+  font-weight: 600;
+}
+
+.conversation__sources code {
+  font-family: var(--font-mono);
+  color: var(--color-muted);
+}

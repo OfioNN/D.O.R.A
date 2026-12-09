@@ -26,6 +26,7 @@ logs/
 !.vscode/extensions.json
 .idea/
 .claude/
+CLAUDE.md
 .DS_Store
 Thumbs.db
 desktop.ini

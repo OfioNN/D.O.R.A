@@ -1,0 +1,93 @@
+.status-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 1.25rem var(--space-5);
+  border-bottom: 1px solid var(--color-line);
+}
+
+.status-bar__brand {
+  margin-right: var(--space-3);
+  font-size: var(--text-brand);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.status-bar__brand small {
+  margin-left: var(--space-2);
+  font-size: 1rem;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--color-muted);
+}
+
+.status-bar__state {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) 1.25rem;
+  border-radius: var(--radius-pill);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  background: color-mix(in srgb, var(--color-state) 12%, transparent);
+  transition: background-color var(--duration-base);
+}
+
+.status-bar__state::before,
+.device::before {
+  content: '';
+  width: 0.875rem;
+  height: 0.875rem;
+  border-radius: 50%;
+  background: var(--color-state);
+  transition: background-color var(--duration-base);
+}
+
+.status-bar__devices {
+  display: flex;
+  gap: var(--space-4);
+  margin: 0 var(--space-3) 0 auto;
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+
+.device {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.device::before {
+  width: 0.625rem;
+  height: 0.625rem;
+  background: var(--color-idle);
+}
+
+.device[data-on='true']::before {
+  background: var(--color-listening);
+}
+
+.status-bar__button {
+  min-height: 2.75rem;
+  padding: var(--space-1) 1.25rem;
+  font-size: var(--text-sm);
+  background: transparent;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.status-bar__icon {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  padding: 0;
+}
+
+.status-bar__icon svg {
+  width: 1.5rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}

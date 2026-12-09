@@ -1,0 +1,78 @@
+import { fireEvent, render, screen } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
+import { ConversationPanel } from './ConversationPanel.tsx'
+import { InputBar } from './InputBar.tsx'
+import { StatusBar } from './StatusBar.tsx'
+import { SuggestionChips } from './SuggestionChips.tsx'
+
+describe('StatusBar', () => {
+  it('pokazuje stan i urządzenia, „Zakończ” wywołuje onEnd', () => {
+    const onEnd = vi.fn()
+    render(
+      <StatusBar
+        label="Słucham…"
+        cameraOn={false}
+        micOn
+        onEnd={onEnd}
+        onSettings={() => {}}
+      />,
+    )
+    expect(screen.getByRole('status')).toHaveTextContent('Słucham…')
+    expect(screen.getByText('Kamera wyłączona')).toBeInTheDocument()
+    expect(screen.getByText('Mikrofon')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Zakończ' }))
+    expect(onEnd).toHaveBeenCalledOnce()
+  })
+})
+
+describe('ConversationPanel', () => {
+  it('bez pytania pokazuje podpowiedź', () => {
+    render(<ConversationPanel />)
+    expect(screen.getByText(/Zapytaj o dowolny projekt/)).toBeInTheDocument()
+  })
+
+  it('pokazuje pytanie, odpowiedź i źródła', () => {
+    render(
+      <ConversationPanel
+        question="Gdzie jest Docker?"
+        answer="W projekcie sklep."
+        sources={[{ project: 'sklep', file: 'docker-compose.yml' }]}
+      />,
+    )
+    expect(screen.getByText('Gdzie jest Docker?')).toBeInTheDocument()
+    expect(screen.getByText('W projekcie sklep.')).toBeInTheDocument()
+    const sources = screen.getByRole('list', { name: 'Źródła' })
+    expect(sources).toHaveTextContent('sklep')
+    expect(sources).toHaveTextContent('docker-compose.yml')
+  })
+})
+
+describe('SuggestionChips', () => {
+  it('kliknięcie podpowiedzi przekazuje pytanie', () => {
+    const onPick = vi.fn()
+    render(<SuggestionChips suggestions={['A?', 'B?']} onPick={onPick} />)
+    fireEvent.click(screen.getByRole('button', { name: 'B?' }))
+    expect(onPick).toHaveBeenCalledWith('B?')
+  })
+})
+
+describe('InputBar', () => {
+  it('Enter wysyła przycięty tekst i czyści pole, pusty tekst pomija', () => {
+    const onSubmit = vi.fn()
+    render(<InputBar micActive onMic={() => {}} onSubmit={onSubmit} />)
+    const field = screen.getByRole('textbox', { name: 'Pytanie' })
+
+    fireEvent.change(field, { target: { value: '   ' } })
+    fireEvent.submit(field)
+    expect(onSubmit).not.toHaveBeenCalled()
+
+    fireEvent.change(field, { target: { value: '  Co to DORA? ' } })
+    fireEvent.submit(field)
+    expect(onSubmit).toHaveBeenCalledWith('Co to DORA?')
+    expect(field).toHaveValue('')
+    expect(screen.getByRole('button', { name: 'Mikrofon' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+  })
+})

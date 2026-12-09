@@ -1,0 +1,6 @@
+.avatar-stage {
+  margin: var(--space-4) 0 var(--space-4) var(--space-4);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--color-state) 10%, var(--color-stage));
+  transition: background-color var(--duration-slow);
+}
