@@ -35,9 +35,17 @@ type Props = {
   state: string
   failedTranscripts: number
   onEvent: (event: InteractionEvent) => void
+  mouth: number
+  onMouth: (mouth: number) => void
 }
 
-export function DebugPanel({ state, failedTranscripts, onEvent }: Props) {
+export function DebugPanel({
+  state,
+  failedTranscripts,
+  onEvent,
+  mouth,
+  onMouth,
+}: Props) {
   return (
     <aside className="debug-panel" aria-label="Panel deweloperski">
       <p>
@@ -48,6 +56,17 @@ export function DebugPanel({ state, failedTranscripts, onEvent }: Props) {
           {label}
         </button>
       ))}
+      <label>
+        usta
+        <input
+          type="range"
+          min={0}
+          max={1}
+          step={0.05}
+          value={mouth}
+          onChange={(e) => onMouth(e.target.valueAsNumber)}
+        />
+      </label>
     </aside>
   )
 }

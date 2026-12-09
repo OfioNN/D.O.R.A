@@ -229,3 +229,20 @@ describe('wariant 4 – błąd systemu', () => {
     expect(state()).toBe('idle')
   })
 })
+
+describe('poza awatara', () => {
+  it('podąża za stanami rozmowy (pkt 4 założeń)', () => {
+    const pose = () => statusOf(actor.getSnapshot().value).pose
+    expect(pose()).toBe('idle')
+    send({ type: 'FACE_DETECTED' })
+    expect(pose()).toBe('waving')
+    send({ type: 'SPEAKING_DONE' })
+    expect(pose()).toBe('listening')
+    say(OK)
+    expect(pose()).toBe('thinking')
+    send({ type: 'ANSWER_DONE' })
+    expect(pose()).toBe('speaking')
+    send({ type: 'SERVICE_DOWN' })
+    expect(pose()).toBe('worried')
+  })
+})

@@ -1,6 +1,194 @@
 .avatar-stage {
+  display: flex;
+  align-items: center;
+  min-height: 0;
   margin: var(--space-4) 0 var(--space-4) var(--space-4);
   border-radius: var(--radius-lg);
   background: color-mix(in srgb, var(--color-state) 10%, var(--color-stage));
   transition: background-color var(--duration-slow);
+}
+
+.robot {
+  --robot-glow: #5fe0d2;
+  width: 100%;
+  height: 82%;
+  overflow: visible;
+}
+
+.robot * {
+  transform-box: fill-box;
+  transition:
+    transform var(--duration-base) ease,
+    opacity var(--duration-base);
+}
+
+.robot-shadow {
+  fill: var(--color-text);
+  opacity: 0.08;
+}
+.robot-shell {
+  fill: #fbfdfc;
+  stroke: var(--color-line);
+  stroke-width: 4;
+}
+.robot-joint {
+  fill: var(--color-line);
+}
+.robot-panel {
+  fill: var(--color-stage);
+}
+.robot-light {
+  fill: var(--color-state);
+  transition: fill var(--duration-slow);
+}
+.robot-antenna {
+  stroke: var(--color-muted);
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+.robot-visor {
+  fill: var(--color-text);
+}
+.robot-eye {
+  fill: var(--robot-glow);
+  transform-origin: center;
+}
+.robot-lid {
+  fill: var(--color-text);
+  transform-origin: center top;
+  transform: scaleY(0);
+  animation: robot-blink 5s infinite;
+}
+.robot-happy,
+.robot-brows {
+  fill: none;
+  stroke: var(--robot-glow);
+  stroke-width: 8;
+  stroke-linecap: round;
+  opacity: 0;
+}
+.robot-mouth {
+  fill: var(--robot-glow);
+  transform-origin: center;
+  transform: scaleY(calc(0.25 + var(--mouth) * 0.75));
+  transition: transform 80ms linear;
+}
+.robot-cheek {
+  fill: var(--robot-glow);
+  opacity: 0.25;
+}
+
+.robot-body {
+  transform-origin: center bottom;
+  animation: robot-breathe 4s ease-in-out infinite;
+}
+.robot-head {
+  transform-origin: 50% 90%;
+}
+.robot-arm {
+  transform-origin: 50% 3%;
+}
+
+/* Bezczynność: rozgląda się */
+[data-pose='idle'] .robot-eyes {
+  animation: robot-look 9s ease-in-out infinite;
+}
+
+/* Powitanie i pożegnanie: macha, uśmiechnięte oczy */
+[data-pose='waving'] .robot-arm {
+  animation: robot-wave 1.2s ease-in-out infinite;
+}
+[data-pose='waving'] .robot-eyes {
+  opacity: 0;
+}
+[data-pose='waving'] .robot-happy {
+  opacity: 1;
+}
+
+/* Słuchanie: zwrot do użytkownika – przechylona głowa, szersze oczy */
+[data-pose='listening'] .robot-head {
+  transform: rotate(-5deg);
+}
+[data-pose='listening'] .robot-eye {
+  transform: scale(1.12);
+}
+
+/* Myślenie: wzrok w górę, pulsująca antena */
+[data-pose='thinking'] .robot-eyes {
+  transform: translate(10px, -14px);
+}
+[data-pose='thinking'] .robot-eye {
+  transform: scaleY(0.75);
+}
+[data-pose='thinking'] .robot-light {
+  animation: robot-pulse 0.9s ease-in-out infinite alternate;
+}
+
+/* Zmartwienie (błąd): uniesione brwi, opuszczona głowa */
+[data-pose='worried'] .robot-head {
+  transform: translateY(6px) rotate(3deg);
+}
+[data-pose='worried'] .robot-eye {
+  transform: scaleY(0.7);
+}
+[data-pose='worried'] .robot-brows {
+  opacity: 1;
+}
+[data-pose='worried'] .robot-cheek {
+  opacity: 0;
+}
+
+@keyframes robot-breathe {
+  50% {
+    transform: scale(1.012, 0.988);
+  }
+}
+@keyframes robot-blink {
+  0%,
+  93%,
+  100% {
+    transform: scaleY(0);
+  }
+  96% {
+    transform: scaleY(1);
+  }
+}
+@keyframes robot-look {
+  0%,
+  20%,
+  100% {
+    transform: translateX(0);
+  }
+  30%,
+  45% {
+    transform: translateX(-12px);
+  }
+  60%,
+  75% {
+    transform: translateX(12px);
+  }
+}
+@keyframes robot-wave {
+  0%,
+  100% {
+    transform: rotate(-105deg);
+  }
+  50% {
+    transform: rotate(-130deg);
+  }
+}
+@keyframes robot-pulse {
+  to {
+    opacity: 0.35;
+  }
+}
+
+/* Bez ruchu ozdobnego; pozy i usta zostają, bo niosą informację. */
+@media (prefers-reduced-motion: reduce) {
+  .robot * {
+    animation: none !important;
+  }
+  [data-pose='waving'] .robot-arm {
+    transform: rotate(-118deg);
+  }
 }

@@ -182,7 +182,6 @@ Szczegółowy opis zastosowania zasad powstanie w Etapie 6.
 
 | Kwestia | Potrzebna przed |
 |---|---|
-| Wygląd postaci awatara (oryginalna postać, np. sowa-archiwistka lub stylizowany robot) | Etap 1, krok 4 |
 | Wybór modelu językowego po teście kandydatów | Etap 3 |
 | Lista folderów z projektami do zaindeksowania | Etap 4 |
 | Wymagania zaliczeniowe: termin, forma sprawozdania, obowiązkowe elementy | Etap 6 |
@@ -198,3 +197,4 @@ Szczegółowy opis zastosowania zasad powstanie w Etapie 6.
 | 2026-11-12 | Rozmowa bez użycia rąk: wykrycie twarzy rozpoczyna rozmowę. |
 | 2026-11-12 | Układ ekranu wyłącznie poziomy (laptop leży normalnie). |
 | 2026-11-18 | Commity i wypychanie na GitHub wykonuje ręcznie autor projektu. |
+| 2026-12-09 | Awatar: stylizowany robot (biała obudowa, twarz na ciemnym wizjerze, antena i światło na piersi w kolorze stanu), wybrany z 3 szkiców (sowa-archiwistka, robot, postać ludzka). |

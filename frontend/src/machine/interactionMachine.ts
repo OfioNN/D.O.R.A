@@ -156,26 +156,45 @@ export const interactionMachine = setup({
 })
 
 export type Tone = 'idle' | 'listening' | 'thinking' | 'speaking' | 'error'
+export type AvatarPose =
+  'idle' | 'waving' | 'listening' | 'thinking' | 'speaking' | 'worried'
 
-// Komunikaty paska stanu (pkt 4 założeń i schematy), klucz = najgłębszy aktywny stan.
+// Pasek stanu i poza awatara (pkt 4 założeń i schematy), klucz = najgłębszy aktywny stan.
 const STATUS = {
-  idle: { label: 'Czekam na rozmowę', tone: 'idle' },
-  greeting: { label: 'Zapraszam do rozmowy', tone: 'speaking' },
-  waiting: { label: 'Słucham…', tone: 'listening' },
-  hearing: { label: 'Słucham…', tone: 'listening' },
-  recognizing: { label: 'Rozpoznaję mowę…', tone: 'thinking' },
-  searching: { label: 'Szukam w projektach…', tone: 'thinking' },
-  generating: { label: 'Myślę…', tone: 'thinking' },
-  answering: { label: 'Mówię…', tone: 'speaking' },
+  idle: { label: 'Czekam na rozmowę', tone: 'idle', pose: 'idle' },
+  greeting: { label: 'Zapraszam do rozmowy', tone: 'speaking', pose: 'waving' },
+  waiting: { label: 'Słucham…', tone: 'listening', pose: 'listening' },
+  hearing: { label: 'Słucham…', tone: 'listening', pose: 'listening' },
+  recognizing: {
+    label: 'Rozpoznaję mowę…',
+    tone: 'thinking',
+    pose: 'thinking',
+  },
+  searching: {
+    label: 'Szukam w projektach…',
+    tone: 'thinking',
+    pose: 'thinking',
+  },
+  generating: { label: 'Myślę…', tone: 'thinking', pose: 'thinking' },
+  answering: { label: 'Mówię…', tone: 'speaking', pose: 'speaking' },
   reprompt: {
     label: 'Nie zrozumiałam – powtórz lub wpisz pytanie',
     tone: 'speaking',
+    pose: 'speaking',
   },
-  apology: { label: 'Przepraszam, mam problem techniczny', tone: 'error' },
-  farewell: { label: 'Do zobaczenia', tone: 'speaking' },
-  ended: { label: 'Rozmowa zakończona', tone: 'idle' },
-  unavailable: { label: 'DORA jest chwilowo niedostępna', tone: 'error' },
-} satisfies Record<string, { label: string; tone: Tone }>
+  apology: {
+    label: 'Przepraszam, mam problem techniczny',
+    tone: 'error',
+    pose: 'worried',
+  },
+  farewell: { label: 'Do zobaczenia', tone: 'speaking', pose: 'waving' },
+  ended: { label: 'Rozmowa zakończona', tone: 'idle', pose: 'idle' },
+  unavailable: {
+    label: 'DORA jest chwilowo niedostępna',
+    tone: 'error',
+    pose: 'worried',
+  },
+} satisfies Record<string, { label: string; tone: Tone; pose: AvatarPose }>
 
 export type LeafState = keyof typeof STATUS
 

@@ -1,5 +1,5 @@
 import { useMachine } from '@xstate/react'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { AvatarStage } from './components/AvatarStage.tsx'
 import { ConversationPanel } from './components/ConversationPanel.tsx'
 import { DebugPanel } from './components/DebugPanel.tsx'
@@ -21,7 +21,9 @@ const suggestions = [
 
 export default function App() {
   const [snapshot, send] = useMachine(interactionMachine)
-  const { state, label, tone } = statusOf(snapshot.value)
+  const { state, label, tone, pose } = statusOf(snapshot.value)
+  // Do 1.6 usta ustawia tylko suwak w panelu ?debug.
+  const [mouth, setMouth] = useState(0)
   const ask = (text: string) => send({ type: 'QUESTION', text })
 
   useEffect(() => {
@@ -43,7 +45,7 @@ export default function App() {
         onEnd={() => send({ type: 'END' })}
         onSettings={noop}
       />
-      <AvatarStage />
+      <AvatarStage pose={pose} mouth={mouth} />
       <section className="talk" aria-label="Rozmowa">
         <ConversationPanel
           question="W którym projekcie używałem WebSocketów?"
@@ -63,6 +65,8 @@ export default function App() {
           state={state}
           failedTranscripts={snapshot.context.failedTranscripts}
           onEvent={send}
+          mouth={mouth}
+          onMouth={setMouth}
         />
       )}
     </main>

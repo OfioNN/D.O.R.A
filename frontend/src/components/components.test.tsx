@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
+import { AvatarStage } from './AvatarStage.tsx'
 import { ConversationPanel } from './ConversationPanel.tsx'
 import { InputBar } from './InputBar.tsx'
 import { StatusBar } from './StatusBar.tsx'
@@ -93,5 +94,18 @@ describe('InputBar', () => {
       'aria-pressed',
       'true',
     )
+  })
+})
+
+describe('AvatarStage', () => {
+  it('pokazuje pozę i otwarcie ust z propsów (usta przycięte do 0–1)', () => {
+    const { container, rerender } = render(
+      <AvatarStage pose="idle" mouth={0} />,
+    )
+    const robot = container.querySelector('.robot')!
+    expect(robot).toHaveAttribute('data-pose', 'idle')
+    rerender(<AvatarStage pose="speaking" mouth={1.4} />)
+    expect(robot).toHaveAttribute('data-pose', 'speaking')
+    expect(robot).toHaveStyle({ '--mouth': '1' })
   })
 })
