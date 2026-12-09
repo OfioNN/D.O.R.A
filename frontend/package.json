@@ -17,8 +17,10 @@
   "dependencies": {
     "@fontsource-variable/jetbrains-mono": "^5.3.1",
     "@fontsource-variable/lexend": "^5.3.1",
+    "@xstate/react": "^6.1.0",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "xstate": "^5.33.5"
   },
   "devDependencies": {
     "@testing-library/jest-dom": "^7.0.1",

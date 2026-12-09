@@ -4,6 +4,8 @@ type Props = {
   label: string
   cameraOn: boolean
   micOn: boolean
+  inConversation: boolean
+  onStart: () => void
   onEnd: () => void
   onSettings: () => void
 }
@@ -12,6 +14,8 @@ export function StatusBar({
   label,
   cameraOn,
   micOn,
+  inConversation,
+  onStart,
   onEnd,
   onSettings,
 }: Props) {
@@ -31,8 +35,12 @@ export function StatusBar({
           {micOn ? 'Mikrofon' : 'Mikrofon wyciszony'}
         </span>
       </span>
-      <button type="button" className="status-bar__button" onClick={onEnd}>
-        Zakończ
+      <button
+        type="button"
+        className="status-bar__button"
+        onClick={inConversation ? onEnd : onStart}
+      >
+        {inConversation ? 'Zakończ' : 'Rozpocznij rozmowę'}
       </button>
       <button
         type="button"

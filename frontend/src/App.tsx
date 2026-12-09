@@ -1,10 +1,17 @@
+import { useMachine } from '@xstate/react'
+import { useEffect } from 'react'
 import { AvatarStage } from './components/AvatarStage.tsx'
 import { ConversationPanel } from './components/ConversationPanel.tsx'
+import { DebugPanel } from './components/DebugPanel.tsx'
 import { InputBar } from './components/InputBar.tsx'
 import { StatusBar } from './components/StatusBar.tsx'
 import { SuggestionChips } from './components/SuggestionChips.tsx'
+import { interactionMachine, statusOf } from './machine/interactionMachine.ts'
 
-// Przykładowe dane do czasu automatu stanów (1.3) i podstawionego asystenta (1.5).
+const debug =
+  import.meta.env.DEV && new URLSearchParams(location.search).has('debug')
+
+// Przykładowe dane do czasu podstawionego asystenta (1.5).
 const noop = () => {}
 const suggestions = [
   'Z czego zbudowana jest DORA?',
@@ -13,13 +20,27 @@ const suggestions = [
 ]
 
 export default function App() {
+  const [snapshot, send] = useMachine(interactionMachine)
+  const { state, label, tone } = statusOf(snapshot.value)
+  const ask = (text: string) => send({ type: 'QUESTION', text })
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') send({ type: 'END' })
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [send])
+
   return (
-    <main className="app" data-tone="speaking">
+    <main className="app" data-tone={tone}>
       <StatusBar
-        label="Mówię…"
+        label={label}
         cameraOn
-        micOn={false}
-        onEnd={noop}
+        micOn={snapshot.matches({ conversation: 'listening' })}
+        inConversation={snapshot.matches('conversation')}
+        onStart={() => send({ type: 'START' })}
+        onEnd={() => send({ type: 'END' })}
         onSettings={noop}
       />
       <AvatarStage />
@@ -33,10 +54,17 @@ export default function App() {
           ]}
         />
         <div className="talk-controls">
-          <SuggestionChips suggestions={suggestions} onPick={noop} />
-          <InputBar micActive={false} onMic={noop} onSubmit={noop} />
+          <SuggestionChips suggestions={suggestions} onPick={ask} />
+          <InputBar micActive={false} onMic={noop} onSubmit={ask} />
         </div>
       </section>
+      {debug && (
+        <DebugPanel
+          state={state}
+          failedTranscripts={snapshot.context.failedTranscripts}
+          onEvent={send}
+        />
+      )}
     </main>
   )
 }

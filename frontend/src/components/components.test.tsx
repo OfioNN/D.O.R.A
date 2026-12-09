@@ -13,6 +13,8 @@ describe('StatusBar', () => {
         label="Słucham…"
         cameraOn={false}
         micOn
+        inConversation
+        onStart={() => {}}
         onEnd={onEnd}
         onSettings={() => {}}
       />,
@@ -22,6 +24,23 @@ describe('StatusBar', () => {
     expect(screen.getByText('Mikrofon')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Zakończ' }))
     expect(onEnd).toHaveBeenCalledOnce()
+  })
+
+  it('poza rozmową przycisk „Rozpocznij rozmowę” wywołuje onStart', () => {
+    const onStart = vi.fn()
+    render(
+      <StatusBar
+        label="Czekam na rozmowę"
+        cameraOn
+        micOn={false}
+        inConversation={false}
+        onStart={onStart}
+        onEnd={() => {}}
+        onSettings={() => {}}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Rozpocznij rozmowę' }))
+    expect(onStart).toHaveBeenCalledOnce()
   })
 })
 
