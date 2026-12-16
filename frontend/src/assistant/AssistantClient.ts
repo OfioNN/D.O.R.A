@@ -1,4 +1,5 @@
 // Kontrakt frontend ↔ backend (pkt 6 docs/zalozenia-projektu.md). Mock (1.5) i WebSocket (2.3) spełniają ten sam.
+// Odpowiednik w backendzie: backend/dora/contract.py – zmieniać razem.
 
 export type Source = { project: string; file: string }
 

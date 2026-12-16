@@ -107,7 +107,7 @@ Ekran poziomy, podzielony na dwie części:
 
 ### Wstępny kontrakt frontend ↔ backend
 
-Doprecyzowany w Etapie 1. Podstawiony asystent (mock) w Etapie 1 i prawdziwy serwer w Etapie 2 spełniają ten sam kontrakt (typy: `frontend/src/assistant/AssistantClient.ts`).
+Doprecyzowany w Etapie 1. Podstawiony asystent (mock) w Etapie 1 i prawdziwy serwer w Etapie 2 spełniają ten sam kontrakt (typy: `frontend/src/assistant/AssistantClient.ts`, modele Pydantic: `backend/dora/contract.py` – zmieniane razem). Komunikaty to obiekty JSON z polem `type` przesyłane przez WebSocket `/ws`. Nowe pytanie przerywa poprzednią odpowiedź; niepoprawna wiadomość daje `error` rodzaju `bad_request`, a połączenie zostaje otwarte.
 
 | Kierunek | Komunikat | Treść |
 |---|---|---|

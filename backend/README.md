@@ -21,7 +21,13 @@ uv sync                                  # Python 3.12 + zależności z uv.lock
 uv run uvicorn dora.main:app --reload    # serwer na http://127.0.0.1:8000
 ```
 
-Stan serwera: `GET http://127.0.0.1:8000/health`.
+Stan serwera: `GET http://127.0.0.1:8000/health`. Rozmowa: WebSocket `ws://127.0.0.1:8000/ws` – komunikaty
+wg kontraktu z pkt 6 `docs/zalozenia-projektu.md` (modele w `dora/contract.py`). Na razie odpowiada podstawiony
+asystent (`dora/mock.py`, te same odpowiedzi co mock frontendu), np.:
+
+```json
+{"type": "question", "text": "Gdzie użyłem Dockera?"}
+```
 
 ## Sprawdzanie
 
