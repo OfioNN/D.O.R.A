@@ -17,4 +17,6 @@ export interface AssistantClient {
   ask(question: string, onEvent: (event: AssistantEvent) => void): void
   /** Przerywa bieżącą odpowiedź; po nim `onEvent` nie jest już wywoływane. */
   cancel(): void
+  /** Śledzi dostępność backendu (tylko klient sieciowy); zwraca funkcję kończącą śledzenie. */
+  watch?(onAvailable: (up: boolean) => void): () => void
 }

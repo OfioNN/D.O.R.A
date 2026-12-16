@@ -36,7 +36,7 @@ type Props = {
   onEvent: (event: InteractionEvent) => void
   mouth: number
   onMouth: (mouth: number) => void
-  onAssistantMode: (mode: MockMode) => void
+  onAssistantMode?: (mode: MockMode) => void // tylko z podstawionym asystentem
 }
 
 export function DebugPanel({
@@ -70,17 +70,19 @@ export function DebugPanel({
           onChange={(e) => onMouth(e.target.valueAsNumber)}
         />
       </label>
-      <label>
-        asystent
-        <select
-          defaultValue="normal"
-          onChange={(e) => onAssistantMode(e.target.value as MockMode)}
-        >
-          <option value="normal">odpowiada</option>
-          <option value="error">błąd</option>
-          <option value="timeout">brak odpowiedzi (30 s)</option>
-        </select>
-      </label>
+      {onAssistantMode && (
+        <label>
+          asystent
+          <select
+            defaultValue="normal"
+            onChange={(e) => onAssistantMode(e.target.value as MockMode)}
+          >
+            <option value="normal">odpowiada</option>
+            <option value="error">błąd</option>
+            <option value="timeout">brak odpowiedzi (30 s)</option>
+          </select>
+        </label>
+      )}
     </aside>
   )
 }

@@ -10,7 +10,8 @@ Odpowiada za:
 - nagrywanie mowy z wykrywaniem jej końca (VAD) i odtwarzanie odpowiedzi;
 - napisy, źródła odpowiedzi, pasek stanu i tryb zapasowy (przycisk + pole tekstowe).
 
-Do czasu powstania backendu (Etap 2) asystent jest tu podstawiony (mock) za tym samym interfejsem, którego później użyje prawdziwy serwer.
+Odpowiedzi daje backend (`../backend`) przez WebSocket `/ws`. Do testów interfejsu bez backendu jest podstawiony
+asystent (mock) za tym samym interfejsem.
 
 ## Uruchomienie
 
@@ -21,7 +22,12 @@ npm install
 npm run dev
 ```
 
-Aplikacja działa pod adresem http://localhost:5173.
+Aplikacja działa pod adresem http://localhost:5173. Serwer deweloperski przekazuje `/ws` do backendu na porcie 8000
+(uruchomienie: `../backend/README.md`). Bez backendu DORA po 3 próbach połączenia (co 5 s) pokazuje „DORA jest
+chwilowo niedostępna” i sprawdza połączenie co 30 s.
+
+Bez backendu, z podstawionym asystentem (PowerShell): `$env:VITE_ASSISTANT = 'mock'; npm run dev`. Testy (`npm test`)
+zawsze używają podstawionego asystenta.
 
 ## Jak używać
 
@@ -42,7 +48,7 @@ schematów bez kamery i mikrofonu:
 
 - przyciski zdarzeń: twarz wykryta / zniknęła, początek i koniec mowy, transkrypcja poprawna / niezrozumiała /
   „koniec”, „DORA skończyła mówić”, backend niedostępny / wrócił;
-- wybór zachowania asystenta: odpowiada, błąd, brak odpowiedzi (limit 30 s);
+- wybór zachowania asystenta: odpowiada, błąd, brak odpowiedzi (limit 30 s) – tylko z `VITE_ASSISTANT=mock`;
 - suwak „usta” i odczyty: stan automatu, licznik nieudanych prób, szerokość twarzy w kadrze (do kalibracji progu
   `FACE_MIN_WIDTH` w `src/config/interaction.ts`).
 

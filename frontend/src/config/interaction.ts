@@ -37,3 +37,11 @@ export const VAD_NOISE_RATIO = 3
 export const VAD_START_MS = 150
 /** Cicho przez tyle → koniec wypowiedzi. */
 export const VAD_END_MS = 800
+
+// Połączenie z backendem (krok 2.3, wariant 4).
+/** Po zerwaniu połączenia kolejna próba po tylu ms. */
+export const RECONNECT_MS = 5_000
+/** Tyle nieudanych prób z rzędu → „DORA jest chwilowo niedostępna”. */
+export const RECONNECT_ATTEMPTS = 3
+/** Gdy backend niedostępny, sprawdzany co tyle. */
+export const SERVICE_CHECK_MS = 30_000

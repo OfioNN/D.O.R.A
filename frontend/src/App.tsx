@@ -2,7 +2,9 @@ import { useMachine } from '@xstate/react'
 import { useEffect, useRef, useState } from 'react'
 import { createFacePresence } from './camera/facePresence.ts'
 import { BrowserFaceInput, type FaceInput } from './camera/faceInput.ts'
+import type { AssistantClient } from './assistant/AssistantClient.ts'
 import { MockAssistantClient } from './assistant/MockAssistantClient.ts'
+import { WebSocketAssistantClient } from './assistant/WebSocketAssistantClient.ts'
 import { AvatarStage } from './components/AvatarStage.tsx'
 import { ConversationPanel } from './components/ConversationPanel.tsx'
 import { DebugPanel } from './components/DebugPanel.tsx'
@@ -29,8 +31,13 @@ import { loadSettings, saveSettings, type Settings } from './settings.ts'
 const debug =
   import.meta.env.DEV && new URLSearchParams(location.search).has('debug')
 
-// shortcut: zawsze mock, w 2.3 wybór mock/WebSocket przez VITE_ASSISTANT.
-const assistant = new MockAssistantClient()
+// VITE_ASSISTANT=mock – podstawiony asystent (testy UI, praca bez backendu); domyślnie backend.
+const assistant: AssistantClient =
+  import.meta.env.VITE_ASSISTANT === 'mock'
+    ? new MockAssistantClient()
+    : new WebSocketAssistantClient(
+        `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`,
+      )
 const browserInput = new BrowserSpeechInput()
 const browserOutput = new BrowserSpeechOutput()
 const browserFace = new BrowserFaceInput()
@@ -86,6 +93,14 @@ export default function App({
     state === 'answering' ? snapshot.context.turns.at(-1)?.answer : SAY[state]
 
   useEffect(() => saveSettings(settings), [settings])
+
+  useEffect(
+    () =>
+      assistant.watch?.((up) =>
+        send({ type: up ? 'SERVICE_UP' : 'SERVICE_DOWN' }),
+      ),
+    [send],
+  )
 
   useEffect(() => {
     if (!micOn) return
@@ -225,7 +240,11 @@ export default function App({
           onEvent={send}
           mouth={mouth}
           onMouth={setMouth}
-          onAssistantMode={(mode) => (assistant.mode = mode)}
+          onAssistantMode={
+            assistant instanceof MockAssistantClient
+              ? (mode) => (assistant.mode = mode)
+              : undefined
+          }
         />
       )}
       <SettingsDialog
