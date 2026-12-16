@@ -12,7 +12,7 @@ Projekt na zajęcia **Interfejsy człowiek–maszyna** (semestr VII).
 |---|---|---|
 | 0 | Struktura repozytorium, założenia, schematy interakcji | ✅ |
 | 1 | Interfejs: awatar, automat stanów, głos, detekcja twarzy (usługi podstawione) | ✅ |
-| 2 | Backend: FastAPI + WebSocket | – |
+| 2 | Backend: FastAPI + WebSocket | ✅ |
 | 3 | Lokalny model językowy (Ollama) | – |
 | 4 | Baza wiedzy o projektach (RAG) | – |
 | 5 | Lokalny głos: Whisper (STT) + Piper (TTS) | – |
@@ -35,19 +35,21 @@ docs/       założenia projektu i schematy interakcji
 ## Wymagania
 
 - Node.js 22.12 lub nowszy
-- Python 3.12 (instalowany przez `uv` w Etapie 2)
+- [uv](https://docs.astral.sh/uv/) (instaluje Pythona 3.12 dla backendu)
 - Ollama
 - Kamera i mikrofon (bez nich DORA działa w trybie tekstowym)
 
 ## Uruchomienie
 
-```bash
-cd frontend
-npm install
-npm run dev
+Z głównego folderu repozytorium (PowerShell):
+
+```powershell
+.\start.ps1
 ```
 
-Aplikacja działa pod adresem http://localhost:5173. Szczegóły i lista skryptów: [frontend/README.md](frontend/README.md).
+Skrypt uruchamia backend (http://127.0.0.1:8000) i frontend (http://localhost:5173), za pierwszym razem instaluje
+zależności. Ctrl+C zatrzymuje oba. Jeśli Windows blokuje skrypty: `powershell -ExecutionPolicy Bypass -File start.ps1`.
+Osobne uruchamianie i lista skryptów: [frontend/README.md](frontend/README.md), [backend/README.md](backend/README.md).
 
 > **Uwaga – tymczasowe rozpoznawanie mowy.** Do Etapu 5 rozmowa głosowa korzysta z rozpoznawania mowy wbudowanego
 > w Chrome/Edge (Web Speech API), które **wysyła nagranie na serwery Google**. Jest domyślnie wyłączone; włącza się je

@@ -202,3 +202,4 @@ Szczegółowy opis zastosowania zasad powstanie w Etapie 6.
 | 2026-12-09 | Wykrywanie mowy (VAD) prostym progiem energii nad szumem tła zamiast modelu Silero – bez dodatkowych ~10 MB zależności. |
 | 2026-12-09 | Detekcja twarzy: MediaPipe `blaze_face_short_range`; model w repozytorium, pliki wasm pakowane z `node_modules` przy budowaniu (bez CDN, działa offline). |
 | 2026-12-16 | Ustawienia (kamera, mikrofon, głośność, napisy, automatyczne powitanie, tymczasowe STT przeglądarki) zapamiętywane lokalnie w przeglądarce. Bez dźwięku napisy są zawsze widoczne. |
+| 2026-12-16 | Backend: Python 3.12 (przez `uv`) + FastAPI; kontrakt WebSocket w modelach Pydantic jako jedno źródło. Frontend łączy się z backendem domyślnie, podstawiony asystent tylko do testów (`VITE_ASSISTANT=mock`). Całość uruchamia jeden skrypt `start.ps1`. |
