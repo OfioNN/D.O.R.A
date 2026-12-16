@@ -23,7 +23,7 @@ npm run dev
 ```
 
 Aplikacja działa pod adresem http://localhost:5173. Serwer deweloperski przekazuje `/ws` do backendu na porcie 8000
-(uruchomienie: `../backend/README.md`). Bez backendu DORA po 3 próbach połączenia (co 5 s) pokazuje „DORA jest
+(uruchomienie: `../backend/README.md`; oba naraz: `..\start.ps1`). Bez backendu DORA po 3 próbach połączenia (co 5 s) pokazuje „DORA jest
 chwilowo niedostępna” i sprawdza połączenie co 30 s.
 
 Bez backendu, z podstawionym asystentem (PowerShell): `$env:VITE_ASSISTANT = 'mock'; npm run dev`. Testy (`npm test`)
