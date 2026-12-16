@@ -5,10 +5,13 @@ import { FACE_FRAME_MS } from '../config/interaction.ts'
 /** Kamera z detekcją twarzy. Obraz jest analizowany tylko w przeglądarce, nigdzie nie zapisywany. */
 export interface FaceInput {
   /**
-   * Włącza kamerę; co klatkę podaje szerokość największej twarzy (część kadru, 0 = brak) i czas
-   * klatki w ms. Odrzuca, gdy brak kamery lub zgody.
+   * Włącza kamerę (deviceId '' = domyślna); co klatkę podaje szerokość największej twarzy (część
+   * kadru, 0 = brak) i czas klatki w ms. Odrzuca, gdy brak kamery lub zgody.
    */
-  start(onFrame: (width: number, time: number) => void): Promise<void>
+  start(
+    onFrame: (width: number, time: number) => void,
+    deviceId: string,
+  ): Promise<void>
   stop(): void
 }
 
@@ -23,11 +26,14 @@ export class BrowserFaceInput implements FaceInput {
   #release?: () => void
   #session = 0
 
-  async start(onFrame: (width: number, time: number) => void) {
+  async start(
+    onFrame: (width: number, time: number) => void,
+    deviceId: string,
+  ) {
     this.stop()
     const session = this.#session
     const stream = await navigator.mediaDevices.getUserMedia({
-      video: { width: 640, height: 480 },
+      video: { width: 640, height: 480, deviceId: deviceId || undefined },
     })
     const video = document.createElement('video')
     let detector

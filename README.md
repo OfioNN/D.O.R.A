@@ -11,7 +11,7 @@ Projekt na zajęcia **Interfejsy człowiek–maszyna** (semestr VII).
 | Etap | Zakres | Stan |
 |---|---|---|
 | 0 | Struktura repozytorium, założenia, schematy interakcji | ✅ |
-| 1 | Interfejs: awatar, automat stanów, głos, detekcja twarzy (usługi podstawione) | ⏳ |
+| 1 | Interfejs: awatar, automat stanów, głos, detekcja twarzy (usługi podstawione) | ✅ |
 | 2 | Backend: FastAPI + WebSocket | – |
 | 3 | Lokalny model językowy (Ollama) | – |
 | 4 | Baza wiedzy o projektach (RAG) | – |
@@ -51,8 +51,8 @@ Aplikacja działa pod adresem http://localhost:5173. Szczegóły i lista skrypt�
 
 > **Uwaga – tymczasowe rozpoznawanie mowy.** Do Etapu 5 rozmowa głosowa korzysta z rozpoznawania mowy wbudowanego
 > w Chrome/Edge (Web Speech API), które **wysyła nagranie na serwery Google**. Jest domyślnie wyłączone; włącza się je
-> przełącznikiem „mowa przez przeglądarkę” w panelu `?debug` (od kroku 1.8 w ustawieniach). Bez niego pytania wpisuje
-> się w pole tekstowe. Odpowiedzi czyta lokalny głos systemu (`speechSynthesis`, np. Microsoft Paulina).
+> w **Ustawieniach** (ikona w prawym górnym rogu) opcją „Rozpoznawanie mowy przez przeglądarkę”. Bez niej pytania
+> wpisuje się w pole tekstowe. Odpowiedzi czyta lokalny głos systemu (`speechSynthesis`, np. Microsoft Paulina).
 
 ## Dokumentacja
 

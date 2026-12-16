@@ -197,4 +197,8 @@ Szczegółowy opis zastosowania zasad powstanie w Etapie 6.
 | 2026-11-12 | Rozmowa bez użycia rąk: wykrycie twarzy rozpoczyna rozmowę. |
 | 2026-11-12 | Układ ekranu wyłącznie poziomy (laptop leży normalnie). |
 | 2026-11-18 | Commity i wypychanie na GitHub wykonuje ręcznie autor projektu. |
+| 2026-12-09 | Wygląd: jasny wariant „Pracownia dzienna” (szałwiowa szarość, białe karty, stały kolor każdego stanu), wybrany z 2 wariantów (drugi: ciemne „Archiwum nocą”). Czcionki Lexend i JetBrains Mono serwowane lokalnie. |
 | 2026-12-09 | Awatar: stylizowany robot (biała obudowa, twarz na ciemnym wizjerze, antena i światło na piersi w kolorze stanu), wybrany z 3 szkiców (sowa-archiwistka, robot, postać ludzka). |
+| 2026-12-09 | Wykrywanie mowy (VAD) prostym progiem energii nad szumem tła zamiast modelu Silero – bez dodatkowych ~10 MB zależności. |
+| 2026-12-09 | Detekcja twarzy: MediaPipe `blaze_face_short_range`; model w repozytorium, pliki wasm pakowane z `node_modules` przy budowaniu (bez CDN, działa offline). |
+| 2026-12-16 | Ustawienia (kamera, mikrofon, głośność, napisy, automatyczne powitanie, tymczasowe STT przeglądarki) zapamiętywane lokalnie w przeglądarce. Bez dźwięku napisy są zawsze widoczne. |

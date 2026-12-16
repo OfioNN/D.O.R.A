@@ -7,6 +7,7 @@ import { AvatarStage } from './components/AvatarStage.tsx'
 import { ConversationPanel } from './components/ConversationPanel.tsx'
 import { DebugPanel } from './components/DebugPanel.tsx'
 import { InputBar } from './components/InputBar.tsx'
+import { SettingsDialog } from './components/SettingsDialog.tsx'
 import { StatusBar } from './components/StatusBar.tsx'
 import { SuggestionChips } from './components/SuggestionChips.tsx'
 import {
@@ -23,6 +24,7 @@ import {
   BrowserSpeechOutput,
   type SpeechOutput,
 } from './speech/speechOutput.ts'
+import { loadSettings, saveSettings, type Settings } from './settings.ts'
 
 const debug =
   import.meta.env.DEV && new URLSearchParams(location.search).has('debug')
@@ -32,9 +34,6 @@ const assistant = new MockAssistantClient()
 const browserInput = new BrowserSpeechInput()
 const browserOutput = new BrowserSpeechOutput()
 const browserFace = new BrowserFaceInput()
-const noop = () => {}
-// shortcut: flaga tylko w panelu ?debug, w 1.8 przejdzie do ustawień.
-const STT_KEY = 'dora.browserStt'
 const suggestions = [
   'Z czego zbudowana jest DORA?',
   'Gdzie używałem PostgreSQL?',
@@ -58,6 +57,14 @@ export default function App({
   const status = statusOf(snapshot.value)
   const { state, tone, pose } = status
   const inConversation = snapshot.matches('conversation')
+  const unavailable = state === 'unavailable'
+  const [settings, setSettings] = useState(loadSettings)
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const changeSettings = (patch: Partial<Settings>) =>
+    setSettings((s) => ({ ...s, ...patch }))
+  // Tryb zapasowy (wariant 4): undefined = jeszcze nie wiadomo.
+  const [mic, setMic] = useState<boolean>()
+  const [sound, setSound] = useState(true)
   // undefined = kamera się uruchamia
   const [camera, setCamera] = useState<boolean>()
   const [facePresent, setFacePresent] = useState(false)
@@ -71,33 +78,40 @@ export default function App({
   const greeted = useRef(false)
   const [mouth, setMouth] = useState(0)
   const [level, setLevel] = useState(0)
-  // Włączana tylko z przełącznika, który jest widoczny, gdy przeglądarka ma STT.
-  const [browserStt, setBrowserStt] = useState(
-    () => localStorage.getItem(STT_KEY) === '1',
-  )
   const ask = (text: string) => send({ type: 'QUESTION', text })
   // Mikrofon tylko w czasie słuchania – wyciszony, gdy DORA mówi lub myśli.
-  const micOn = browserStt && snapshot.matches({ conversation: 'listening' })
+  const micOn =
+    settings.browserStt && snapshot.matches({ conversation: 'listening' })
   const say =
     state === 'answering' ? snapshot.context.turns.at(-1)?.answer : SAY[state]
+
+  useEffect(() => saveSettings(settings), [settings])
 
   useEffect(() => {
     if (!micOn) return
     speechInput
-      .start({
-        onLevel: setLevel,
-        onSpeechStart: () => send({ type: 'SPEECH_START' }),
-        onSpeechEnd: () => send({ type: 'SPEECH_END' }),
-        onTranscript: (text, confidence) =>
-          send({ type: 'TRANSCRIPT', text, confidence }),
-      })
-      // Tryb zapasowy z komunikatem w 1.8; do tego czasu zostaje pole tekstowe.
-      .catch((e: unknown) => console.warn('DORA: brak mikrofonu', e))
+      .start(
+        {
+          onLevel: setLevel,
+          onSpeechStart: () => send({ type: 'SPEECH_START' }),
+          onSpeechEnd: () => send({ type: 'SPEECH_END' }),
+          onTranscript: (text, confidence) =>
+            send({ type: 'TRANSCRIPT', text, confidence }),
+        },
+        settings.micId,
+      )
+      .then(
+        () => setMic(true),
+        (e: unknown) => {
+          console.warn('DORA: brak mikrofonu', e)
+          setMic(false) // zostaje pole tekstowe
+        },
+      )
     return () => {
       speechInput.stop()
       setLevel(0)
     }
-  }, [micOn, speechInput, send])
+  }, [micOn, settings.micId, speechInput, send])
 
   useEffect(() => {
     let live = true
@@ -106,7 +120,7 @@ export default function App({
       .start((width, time) => {
         setFacePresent(presence(width, time))
         if (debug) setFaceWidth(width)
-      })
+      }, settings.cameraId)
       .then(
         () => live && setCamera(true),
         (e: unknown) => {
@@ -118,13 +132,18 @@ export default function App({
       live = false
       faceInput.stop()
     }
-  }, [faceInput])
+  }, [faceInput, settings.cameraId])
 
   useEffect(() => {
     if (inConversation) greeted.current = true
-    else if (state === 'idle' && facePresent && !greeted.current)
+    else if (
+      settings.autoGreeting &&
+      state === 'idle' &&
+      facePresent &&
+      !greeted.current
+    )
       send({ type: 'FACE_DETECTED' })
-  }, [inConversation, state, facePresent, send])
+  }, [inConversation, state, facePresent, settings.autoGreeting, send])
 
   useEffect(() => {
     if (facePresent) return
@@ -136,13 +155,20 @@ export default function App({
     if (say === undefined) return
     speechOutput.speak(say, {
       onLevel: setMouth,
-      onEnd: () => send({ type: 'SPEAKING_DONE' }),
+      onEnd: (spoken) => {
+        setSound(spoken)
+        send({ type: 'SPEAKING_DONE' })
+      },
     })
     return () => {
       speechOutput.cancel()
       setMouth(0)
     }
   }, [state, say, speechOutput, send])
+
+  useEffect(() => {
+    speechOutput.setVolume(settings.volume)
+  }, [speechOutput, settings.volume])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -157,16 +183,31 @@ export default function App({
       <StatusBar
         label={label}
         cameraOn={camera === true}
-        micOn={micOn}
+        micOn={micOn && mic !== false}
         inConversation={inConversation}
+        canStart={!unavailable}
         onStart={() => send({ type: 'START' })}
         onEnd={() => send({ type: 'END' })}
-        onSettings={noop}
+        onSettings={() => setSettingsOpen(true)}
       />
       <AvatarStage pose={pose} mouth={mouth} />
       <section className="talk" aria-label="Rozmowa">
-        <ConversationPanel turns={snapshot.context.turns} />
-        <div className="talk-controls">
+        <ConversationPanel
+          turns={snapshot.context.turns}
+          captions={settings.captions || !sound} // bez dźwięku tekst jest jedynym kanałem
+          hint={
+            unavailable
+              ? 'DORA jest chwilowo niedostępna. Sprawdzam połączenie – spróbuj za chwilę.'
+              : undefined
+          }
+        />
+        <div className="talk-controls" inert={unavailable}>
+          <div className="notices" aria-live="polite">
+            {mic === false && micOn && (
+              <p>Brak mikrofonu – wpisz pytanie w pole poniżej.</p>
+            )}
+            {!sound && <p>Brak dźwięku – odpowiedzi tylko jako tekst.</p>}
+          </div>
           <SuggestionChips suggestions={suggestions} onPick={ask} />
           <InputBar
             micActive={micOn}
@@ -185,13 +226,15 @@ export default function App({
           mouth={mouth}
           onMouth={setMouth}
           onAssistantMode={(mode) => (assistant.mode = mode)}
-          browserStt={browserSttSupported ? browserStt : undefined}
-          onBrowserStt={(on) => {
-            localStorage.setItem(STT_KEY, on ? '1' : '0')
-            setBrowserStt(on)
-          }}
         />
       )}
+      <SettingsDialog
+        open={settingsOpen}
+        settings={settings}
+        sttSupported={browserSttSupported}
+        onChange={changeSettings}
+        onClose={() => setSettingsOpen(false)}
+      />
     </main>
   )
 }

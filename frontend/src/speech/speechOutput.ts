@@ -1,10 +1,11 @@
 export type SpeechOutputHandlers = {
   onLevel: (level: number) => void // 0–1, otwarcie ust
-  onEnd: () => void
+  onEnd: (spoken: boolean) => void // false = brak dźwięku (brak syntezy lub błąd)
 }
 
 /** Głos DORY. W 5.2 Piper z backendu, usta z AnalyserNode na jego dźwięku. */
 export interface SpeechOutput {
+  setVolume(volume: number): void // 0–1, od następnej wypowiedzi
   speak(text: string, handlers: SpeechOutputHandlers): void
   /** Przerywa mowę bez wywołania onEnd. */
   cancel(): void
@@ -12,6 +13,7 @@ export interface SpeechOutput {
 
 // shortcut: dźwięku speechSynthesis nie da się analizować – usta tylko w rytm słów (onboundary); w 5.2 Piper.
 export class BrowserSpeechOutput implements SpeechOutput {
+  #volume = 1
   #utterance?: SpeechSynthesisUtterance // referencja: bez niej Chrome potrafi zgubić onend
   #timer?: number
 
@@ -23,17 +25,18 @@ export class BrowserSpeechOutput implements SpeechOutput {
   speak(text: string, { onLevel, onEnd }: SpeechOutputHandlers) {
     this.cancel()
     if (!('speechSynthesis' in window) || !text.trim()) {
-      // Brak syntezy: tylko tekst (komunikat „Brak dźwięku” w 1.8).
-      this.#timer = window.setTimeout(onEnd)
+      const spoken = !text.trim() // brak syntezy: tylko tekst
+      this.#timer = window.setTimeout(() => onEnd(spoken))
       return
     }
     const utterance = new SpeechSynthesisUtterance(text)
     utterance.lang = 'pl-PL'
+    utterance.volume = this.#volume
     const voices = speechSynthesis
       .getVoices()
       .filter((v) => v.lang.startsWith('pl'))
     // Głos lokalny ma onboundary (usta) i działa offline; DORA mówi w formie żeńskiej.
-    // shortcut: kobiecy głos rozpoznawany po nazwie (Windows: Paulina); wybór głosu w ustawieniach w 1.8.
+    // shortcut: kobiecy głos rozpoznawany po nazwie (Windows: Paulina); w 5.2 i tak zastąpi go Piper.
     const local = voices.filter((v) => v.localService)
     utterance.voice =
       local.find((v) => v.name.includes('Paulina')) ??
@@ -46,14 +49,20 @@ export class BrowserSpeechOutput implements SpeechOutput {
       this.#timer = window.setTimeout(() => onLevel(0.2), 150)
     }
     // Błąd (np. brak gestu użytkownika przed pierwszą mową) nie może zatrzymać rozmowy.
-    utterance.onend = utterance.onerror = () => {
+    const finish = (spoken: boolean) => {
       window.clearTimeout(this.#timer)
       this.#utterance = undefined
       onLevel(0)
-      onEnd()
+      onEnd(spoken)
     }
+    utterance.onend = () => finish(true)
+    utterance.onerror = () => finish(false)
     this.#utterance = utterance
     speechSynthesis.speak(utterance)
+  }
+
+  setVolume(volume: number) {
+    this.#volume = volume
   }
 
   cancel() {

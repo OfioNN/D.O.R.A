@@ -7,6 +7,7 @@
   --color-stage: #dbe5e2;
   --color-surface: #ffffff;
   --color-line: #c5d2ce;
+  --color-control: #76857f; /* ramki pól: kontrast ≥ 3:1 (WCAG 1.4.11) */
   --color-text: #1b2a28;
   --color-muted: #53625f;
   --color-focus: #2856c8;
@@ -89,7 +90,8 @@ body {
 }
 
 button,
-input {
+input,
+select {
   font: inherit;
   color: inherit;
 }
@@ -122,4 +124,21 @@ input {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
+}
+
+/* DORA niedostępna – sterowanie wyłączone (inert). */
+.talk-controls[inert] {
+  opacity: 0.5;
+}
+
+/* display: contents – pusty region nie zajmuje miejsca, a zostaje w drzewie dostępności. */
+.notices {
+  display: contents;
+}
+
+.notices p {
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: 600;
+  color: var(--color-error);
 }

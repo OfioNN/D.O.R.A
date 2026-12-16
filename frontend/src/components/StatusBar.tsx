@@ -5,6 +5,7 @@ type Props = {
   cameraOn: boolean
   micOn: boolean
   inConversation: boolean
+  canStart?: boolean // false, gdy DORA jest niedostępna
   onStart: () => void
   onEnd: () => void
   onSettings: () => void
@@ -15,6 +16,7 @@ export function StatusBar({
   cameraOn,
   micOn,
   inConversation,
+  canStart = true,
   onStart,
   onEnd,
   onSettings,
@@ -38,6 +40,7 @@ export function StatusBar({
       <button
         type="button"
         className="status-bar__button"
+        disabled={!inConversation && !canStart}
         onClick={inConversation ? onEnd : onStart}
       >
         {inConversation ? 'Zakończ' : 'Rozpocznij rozmowę'}

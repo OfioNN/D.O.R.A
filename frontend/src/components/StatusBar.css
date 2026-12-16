@@ -77,6 +77,11 @@
   cursor: pointer;
 }
 
+.status-bar__button:disabled {
+  color: var(--color-muted);
+  cursor: not-allowed;
+}
+
 .status-bar__icon {
   display: grid;
   place-items: center;

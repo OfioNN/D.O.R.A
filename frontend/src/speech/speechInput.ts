@@ -10,8 +10,8 @@ export type SpeechInputHandlers = {
 
 /** Nasłuch: mikrofon, VAD i rozpoznawanie mowy. W 5.1 rozpoznawanie przejdzie na Whisper. */
 export interface SpeechInput {
-  /** Włącza mikrofon; odrzuca, gdy brak mikrofonu lub zgody. */
-  start(handlers: SpeechInputHandlers): Promise<void>
+  /** Włącza mikrofon (deviceId '' = domyślny); odrzuca, gdy brak mikrofonu lub zgody. */
+  start(handlers: SpeechInputHandlers, deviceId: string): Promise<void>
   /** Wycisza mikrofon. Wypowiedź już zakończona (po onSpeechEnd) i tak dostanie transkrypcję. */
   stop(): void
 }
@@ -99,18 +99,30 @@ function transcribe(onTranscript: SpeechInputHandlers['onTranscript']) {
 
 export class BrowserSpeechInput implements SpeechInput {
   #stream?: MediaStream
+  #deviceId?: string
   #context?: AudioContext
   #analyser?: AnalyserNode
   #timer?: number
   #recognition?: ReturnType<typeof transcribe>
   #session = 0
 
-  async start(handlers: SpeechInputHandlers) {
+  async start(handlers: SpeechInputHandlers, deviceId: string) {
     this.stop()
     const session = this.#session
+    if (deviceId !== this.#deviceId) {
+      // Zmiana mikrofonu w ustawieniach – zwalniamy poprzedni.
+      for (const track of this.#stream?.getTracks() ?? []) track.stop()
+      void this.#context?.close()
+      this.#stream = undefined
+      this.#deviceId = deviceId
+    }
     if (!this.#stream) {
       this.#stream = await navigator.mediaDevices.getUserMedia({
-        audio: { echoCancellation: true, noiseSuppression: true },
+        audio: {
+          deviceId: deviceId || undefined,
+          echoCancellation: true,
+          noiseSuppression: true,
+        },
       })
       this.#context = new AudioContext()
       this.#analyser = this.#context.createAnalyser()

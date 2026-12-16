@@ -23,6 +23,36 @@ npm run dev
 
 Aplikacja działa pod adresem http://localhost:5173.
 
+## Jak używać
+
+- **Bez użycia rąk:** po zgodzie na kamerę DORA wita osobę, która patrzy w ekran ok. 0,5–1 m od laptopa. Odejście na
+  dłużej niż 5 s kończy rozmowę.
+- **Zapasowo:** przycisk „Rozpocznij rozmowę” / „Zakończ” na pasku, podpowiedzi pytań i pole tekstowe (Enter wysyła).
+  Esc w dowolnej chwili kończy rozmowę. Wszystko działa z klawiatury (Tab, Enter, Esc).
+- **Ustawienia** (ikona w prawym górnym rogu): kamera, mikrofon, głośność, napisy, automatyczne powitanie,
+  rozpoznawanie mowy przez przeglądarkę (tylko do testów – wysyła dźwięk do Google). Zapamiętywane w przeglądarce
+  (`localStorage`, klucz `dora.settings`).
+- **Tryb zapasowy:** bez kamery rozmowę zaczyna przycisk; bez mikrofonu lub dźwięku pod rozmową pojawia się komunikat,
+  a odpowiedź jest zawsze dostępna jako tekst.
+
+## Panel deweloperski `?debug`
+
+Tylko w `npm run dev`: http://localhost:5173/?debug. Panel w lewym dolnym rogu pozwala przejść wszystkie warianty ze
+schematów bez kamery i mikrofonu:
+
+- przyciski zdarzeń: twarz wykryta / zniknęła, początek i koniec mowy, transkrypcja poprawna / niezrozumiała /
+  „koniec”, „DORA skończyła mówić”, backend niedostępny / wrócił;
+- wybór zachowania asystenta: odpowiada, błąd, brak odpowiedzi (limit 30 s);
+- suwak „usta” i odczyty: stan automatu, licznik nieudanych prób, szerokość twarzy w kadrze (do kalibracji progu
+  `FACE_MIN_WIDTH` w `src/config/interaction.ts`).
+
+| Wariant ze schematów | Jak przejść w `?debug`                                                                     |
+| -------------------- | ------------------------------------------------------------------------------------------ |
+| 1. Przebieg prawidł. | Twarz wykryta → DORA skończyła mówić → Początek/Koniec mowy → Transkrypcja poprawna        |
+| 2. Przerwanie        | w czasie słuchania „Powiedziano »koniec«”, albo Esc / „Zakończ”, albo „Twarz zniknęła”     |
+| 3. Błędne dane       | 3× (Początek/Koniec mowy → Transkrypcja niezrozumiała → DORA skończyła mówić) → pożegnanie |
+| 4. Błąd systemu      | asystent „błąd” lub „brak odpowiedzi” → przeprosiny; „Backend niedostępny” → ekran błędu   |
+
 ## Skrypty
 
 | Polecenie            | Działanie                                                           |

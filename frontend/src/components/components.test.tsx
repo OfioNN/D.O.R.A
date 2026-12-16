@@ -43,12 +43,49 @@ describe('StatusBar', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Rozpocznij rozmowę' }))
     expect(onStart).toHaveBeenCalledOnce()
   })
+
+  it('gdy DORA niedostępna, „Rozpocznij rozmowę” jest wyłączony', () => {
+    render(
+      <StatusBar
+        label="DORA jest chwilowo niedostępna"
+        cameraOn
+        micOn={false}
+        inConversation={false}
+        canStart={false}
+        onStart={() => {}}
+        onEnd={() => {}}
+        onSettings={() => {}}
+      />,
+    )
+    expect(
+      screen.getByRole('button', { name: 'Rozpocznij rozmowę' }),
+    ).toBeDisabled()
+  })
 })
 
 describe('ConversationPanel', () => {
-  it('bez pytania pokazuje podpowiedź', () => {
-    render(<ConversationPanel turns={[]} />)
+  it('bez pytania pokazuje podpowiedź, a gdy DORA niedostępna – komunikat', () => {
+    const { rerender } = render(<ConversationPanel turns={[]} />)
     expect(screen.getByText(/Zapytaj o dowolny projekt/)).toBeInTheDocument()
+    rerender(<ConversationPanel turns={[]} hint="DORA jest niedostępna" />)
+    expect(screen.getByRole('log')).toHaveTextContent('DORA jest niedostępna')
+  })
+
+  it('bez napisów ukrywa tekst odpowiedzi, źródła zostają', () => {
+    render(
+      <ConversationPanel
+        captions={false}
+        turns={[
+          {
+            question: 'Gdzie jest Docker?',
+            answer: 'W projekcie sklep.',
+            sources: [{ project: 'sklep', file: 'docker-compose.yml' }],
+          },
+        ]}
+      />,
+    )
+    expect(screen.queryByText('W projekcie sklep.')).toBeNull()
+    expect(screen.getByRole('list', { name: 'Źródła' })).toBeInTheDocument()
   })
 
   it('pokazuje historię pytań, odpowiedź i źródła', () => {
